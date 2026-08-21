@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+*.local
+.env
+.env.*
+!.env.example
+frontend/node_modules
+frontend/dist
+backend/.venv
+__pycache__/
+*.pyc
