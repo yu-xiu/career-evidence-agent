@@ -10,3 +10,4 @@ frontend/dist
 backend/.venv
 __pycache__/
 *.pyc
+Architecture/notes.md
