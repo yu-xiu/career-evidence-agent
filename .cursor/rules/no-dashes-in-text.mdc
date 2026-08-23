@@ -1,0 +1,31 @@
+---
+description: Never use dashes as punctuation in any text
+alwaysApply: true
+---
+
+# No Dashes in Text
+
+Never use an em dash (—), en dash (–), or a hyphen used as punctuation (" - ") to join
+clauses. This applies everywhere: chat replies, UI copy, code comments, commit messages,
+docs, and markdown files.
+
+Rewrite with a comma, a colon, parentheses, or two sentences.
+
+## Examples
+
+```
+BAD:  Beta: password reset is not available yet — remember your password.
+GOOD: Beta: password reset is not available yet. Please remember your password.
+
+BAD:  Map your evidence — close your gaps.
+GOOD: Map your evidence. Close your gaps.
+
+BAD:  The check ran too early - the session was not ready.
+GOOD: The check ran too early, because the session was not ready.
+
+BAD:  Supabase creates the user anyway — there is no way to turn it off.
+GOOD: Supabase creates the user anyway, and there is no way to turn it off.
+```
+
+Hyphens inside a single word stay as they are: `sign-in`, `follow-up`, `top-k`,
+`command-line`. Only the punctuation use is banned.

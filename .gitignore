@@ -13,5 +13,7 @@ frontend/.env.example
 __pycache__/
 *.pyc
 Architecture/notes.md
+Architecture/dev-notes.md
+Architecture/supabase_auth.md
 .vscode/
 
