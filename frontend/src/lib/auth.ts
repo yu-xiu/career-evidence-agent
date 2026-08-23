@@ -1,0 +1,195 @@
+import type { Session } from "@supabase/supabase-js";
+import { apiSend } from "./api";
+import { supabase } from "./supabase";
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+};
+
+export type OAuthIntent = "signin" | "signup";
+
+const OAUTH_INTENT_KEY = "daresume_oauth_intent";
+
+function toUser(session: Session | null): AuthUser | null {
+  if (!session?.user) return null;
+  const { id, email, user_metadata } = session.user;
+  // Same fallback order the backend uses for profiles.display_name.
+  const meta = user_metadata ?? {};
+  const name = (meta.name as string) || (meta.full_name as string);
+  return {
+    id,
+    email: email ?? "",
+    name: name || email?.split("@")[0] || "You",
+  };
+}
+
+/** Records the signup in our own `profiles` table. Idempotent. */
+export async function registerProfile(): Promise<void> {
+  await apiSend<{ status: string }>("POST", "/account/register");
+}
+
+export function stashOAuthIntent(intent: OAuthIntent) {
+  sessionStorage.setItem(OAUTH_INTENT_KEY, intent);
+}
+
+export function consumeOAuthIntent(): OAuthIntent | null {
+  const value = sessionStorage.getItem(OAUTH_INTENT_KEY);
+  sessionStorage.removeItem(OAUTH_INTENT_KEY);
+  return value === "signin" || value === "signup" ? value : null;
+}
+
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  const { data } = await supabase.auth.getSession();
+  return toUser(data.session);
+}
+
+// Which sessions must stay hidden, tracked by user id. Module scope on purpose:
+// the OAuth intent can only be consumed once, but Supabase emits several events
+// per sign in (and React remounts the watcher in StrictMode). Without this, a
+// later event would treat the same unverified session as an ordinary one and
+// flash the account in the nav bar before we sign it out.
+let verifying: string | null = null;
+const rejectedUsers = new Set<string>();
+
+/**
+ * Watches the session and settles the OAuth flow.
+ *
+ * This has to react to the listener rather than read the session once at mount:
+ * right after the provider redirects back, Supabase has not yet exchanged the URL
+ * hash for a session, so an immediate read returns null and everything slips through.
+ *
+ * An intent is only present on the redirect back from Google / GitHub. "signup"
+ * writes the profile row; "signin" requires one to already exist, otherwise the
+ * session is thrown away.
+ */
+export function startAuthWatcher(handlers: {
+  onUser: (user: AuthUser | null) => void;
+  onRejected: (message: string) => void;
+}) {
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (!session) {
+      handlers.onUser(null);
+      return;
+    }
+
+    const userId = session.user.id;
+    if (verifying === userId || rejectedUsers.has(userId)) {
+      handlers.onUser(null);
+      return;
+    }
+
+    const intent = consumeOAuthIntent();
+    if (!intent) {
+      handlers.onUser(toUser(session));
+      return;
+    }
+
+    // Hold the user back until the backend has ruled on this session. Supabase
+    // warns against calling its API inside this callback, so defer the work.
+    verifying = userId;
+    handlers.onUser(null);
+    void (async () => {
+      try {
+        await apiSend<{ status: string }>(
+          "POST",
+          intent === "signup" ? "/account/register" : "/account/signin",
+        );
+        verifying = null;
+        handlers.onUser(toUser(session));
+      } catch (err) {
+        rejectedUsers.add(userId);
+        verifying = null;
+        await supabase.auth.signOut();
+        handlers.onRejected(
+          err instanceof Error && err.message
+            ? err.message
+            : "Could not complete sign in.",
+        );
+      }
+    })();
+  });
+
+  return () => data.subscription.unsubscribe();
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<AuthUser> {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+  if (error) throw new Error(error.message);
+  const user = toUser(data.session);
+  if (!user) throw new Error("Sign in failed.");
+  // A password sign in already proves the account exists, so this only backfills
+  // a missing profile row and must not block the user if it fails.
+  await registerProfile().catch(() => {});
+  return user;
+}
+
+/**
+ * Google / GitHub OAuth. Supabase always creates the Auth user on first visit and
+ * we cannot pass shouldCreateUser:false. Intent is stored so the app can reject
+ * a brand-new account that arrived via the Sign In button.
+ */
+export async function signInWithOAuth(
+  provider: "google" | "github",
+  intent: OAuthIntent,
+): Promise<void> {
+  stashOAuthIntent(intent);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: window.location.origin },
+  });
+  if (error) {
+    sessionStorage.removeItem(OAUTH_INTENT_KEY);
+    throw new Error(error.message);
+  }
+}
+
+export type SignupResult =
+  | { needsVerification: true; email: string }
+  | { needsVerification: false; user: AuthUser };
+
+export async function startSignup(
+  name: string,
+  email: string,
+  password: string,
+): Promise<SignupResult> {
+  const trimmed = email.trim().toLowerCase();
+  const { data, error } = await supabase.auth.signUp({
+    email: trimmed,
+    password,
+    options: { data: { name: name.trim() } },
+  });
+  if (error) throw new Error(error.message);
+
+  // With email confirmation off, Supabase signs the user in right away.
+  const user = toUser(data.session);
+  if (!user) return { needsVerification: true, email: trimmed };
+  await registerProfile();
+  return { needsVerification: false, user };
+}
+
+export async function verifySignupCode(email: string, code: string): Promise<AuthUser> {
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token: code.trim(),
+    type: "signup",
+  });
+  if (error) throw new Error(error.message);
+  const user = toUser(data.session);
+  if (!user) throw new Error("Verification failed.");
+  await registerProfile();
+  return user;
+}
+
+export async function resendVerificationCode(email: string): Promise<void> {
+  const { error } = await supabase.auth.resend({ type: "signup", email });
+  if (error) throw new Error(error.message);
+}

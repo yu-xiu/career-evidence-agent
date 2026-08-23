@@ -1,0 +1,499 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Plus,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { PageShell } from "../components/PageShell";
+import { Display, Mono } from "../components/Typography";
+import {
+  STATUS_LABELS,
+  buildPrepPlan,
+  collectAskedQuestions,
+  createApplication,
+  createRound,
+  deleteApplication,
+  loadApplications,
+  saveApplication,
+} from "../lib/applied";
+import type { ApplicationStatus, JobApplication, PrepPlan } from "../types";
+
+const STATUSES = Object.keys(STATUS_LABELS) as ApplicationStatus[];
+
+export function AppliedPage() {
+  const [apps, setApps] = useState<JobApplication[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [plan, setPlan] = useState<{ appId: string; plan: PrepPlan } | null>(null);
+
+  const [company, setCompany] = useState("");
+  const [title, setTitle] = useState("");
+  const [status, setStatus] = useState<ApplicationStatus>("applied");
+  const [appliedDate, setAppliedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [link, setLink] = useState("");
+
+  const [error, setError] = useState<string | null>(null);
+  const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    void loadApplications()
+      .then(setApps)
+      .catch((err: unknown) =>
+        setError(err instanceof Error ? err.message : "Could not load applications."),
+      );
+  }, []);
+
+  // Typing in a round's notes should not fire a request per keystroke.
+  function queueSave(app: JobApplication) {
+    const timers = saveTimers.current;
+    clearTimeout(timers.get(app.id));
+    timers.set(
+      app.id,
+      setTimeout(() => {
+        void saveApplication(app).catch((err: unknown) =>
+          setError(err instanceof Error ? err.message : "Could not save changes."),
+        );
+      }, 600),
+    );
+  }
+
+  function persistOne(id: string, patch: Partial<JobApplication>) {
+    setApps((current) => {
+      const next = current.map((a) => (a.id === id ? { ...a, ...patch } : a));
+      const updated = next.find((a) => a.id === id);
+      if (updated) queueSave(updated);
+      return next;
+    });
+  }
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    if (!company.trim() || !title.trim()) return;
+    try {
+      const app = await createApplication({ company, title, status, appliedDate, link });
+      setApps((current) => [app, ...current]);
+      setCompany("");
+      setTitle("");
+      setStatus("applied");
+      setLink("");
+      setAppliedDate(new Date().toISOString().slice(0, 10));
+      setExpandedId(app.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add that application.");
+    }
+  }
+
+  function updateApp(id: string, patch: Partial<JobApplication>) {
+    persistOne(id, patch);
+  }
+
+  function removeApp(id: string) {
+    setApps((current) => current.filter((a) => a.id !== id));
+    void deleteApplication(id).catch(() => setError("Could not delete that application."));
+    if (expandedId === id) setExpandedId(null);
+    if (plan?.appId === id) setPlan(null);
+  }
+
+  function addRound(app: JobApplication) {
+    const nextNum = app.rounds.length === 0 ? 1 : Math.max(...app.rounds.map((r) => r.roundNumber)) + 1;
+    updateApp(app.id, { rounds: [...app.rounds, createRound(nextNum)], status: "interviewing" });
+  }
+
+  function updateRound(
+    appId: string,
+    roundId: string,
+    patch: Partial<JobApplication["rounds"][number]>,
+  ) {
+    const app = apps.find((a) => a.id === appId);
+    if (!app) return;
+    persistOne(appId, {
+      rounds: app.rounds.map((r) => (r.id === roundId ? { ...r, ...patch } : r)),
+    });
+  }
+
+  function removeRound(appId: string, roundId: string) {
+    const app = apps.find((a) => a.id === appId);
+    if (!app) return;
+    persistOne(appId, { rounds: app.rounds.filter((r) => r.id !== roundId) });
+  }
+
+  function handlePlanNext(app: JobApplication) {
+    setPlan({ appId: app.id, plan: buildPrepPlan(app) });
+  }
+
+  return (
+    <PageShell>
+      <div className="mb-10 min-w-0">
+        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">APPLIED</Mono>
+        <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
+          Application tracker
+        </Display>
+        <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
+          Track roles you’ve applied to, log each interview round, and turn asked questions into a next-round prep
+          plan. Saved in this browser until a backend is connected.
+        </p>
+      </div>
+
+      {error && <p className="text-sm text-destructive mb-6">{error}</p>}
+
+      {/* Add application */}
+      <form
+        onSubmit={(e) => void handleAdd(e)}
+        className="figma-card p-4 sm:p-6 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 min-w-0"
+      >
+        <label className="sm:col-span-1 lg:col-span-1 min-w-0">
+          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">COMPANY</Mono>
+          <input
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            required
+            placeholder="Acme Corp"
+            className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+          />
+        </label>
+        <label className="sm:col-span-1 lg:col-span-2 min-w-0">
+          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">TITLE</Mono>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            placeholder="Senior PM, Growth"
+            className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+          />
+        </label>
+        <label className="min-w-0">
+          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">STATUS</Mono>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
+            className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="min-w-0">
+          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">APPLIED</Mono>
+          <input
+            type="date"
+            value={appliedDate}
+            onChange={(e) => setAppliedDate(e.target.value)}
+            className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+          />
+        </label>
+        <div className="flex items-end min-w-0">
+          <button
+            type="submit"
+            className="w-full h-10 flex items-center justify-center gap-2 bg-primary text-primary-foreground text-sm rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+            style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
+          >
+            <Plus size={14} />
+            ADD
+          </button>
+        </div>
+        <label className="sm:col-span-2 lg:col-span-6 min-w-0">
+          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+            LINK (OPTIONAL)
+          </Mono>
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://boards.greenhouse.io/..."
+            className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+          />
+        </label>
+      </form>
+
+      {apps.length === 0 ? (
+        <div className="border border-dashed border-border rounded-xl p-10 text-center bg-card">
+          <p className="text-sm text-muted-foreground">No applications yet. Add a company and title above.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {apps.map((app) => {
+            const open = expandedId === app.id;
+            const asked = collectAskedQuestions(app);
+            const showPlan = plan?.appId === app.id ? plan.plan : null;
+
+            return (
+              <div key={app.id} className="figma-card min-w-0">
+                <div className="px-4 sm:px-5 py-4 flex flex-wrap items-start gap-3 justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(open ? null : app.id)}
+                    className="flex items-start gap-3 text-left min-w-0 flex-1"
+                  >
+                    {open ? (
+                      <ChevronDown size={16} className="text-muted-foreground mt-1 shrink-0" />
+                    ) : (
+                      <ChevronRight size={16} className="text-muted-foreground mt-1 shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <Display className="text-xl font-bold text-foreground block break-words">
+                        {app.company}
+                      </Display>
+                      <p className="text-sm text-muted-foreground mt-0.5">{app.title}</p>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
+                        <Mono className="text-[10px] text-primary tracking-wide">
+                          {STATUS_LABELS[app.status].toUpperCase()}
+                        </Mono>
+                        <Mono className="text-[10px] text-muted-foreground">
+                          Applied {app.appliedDate || "not set"}
+                        </Mono>
+                        <Mono className="text-[10px] text-muted-foreground">
+                          {app.rounds.length} round{app.rounds.length === 1 ? "" : "s"}
+                        </Mono>
+                      </div>
+                    </div>
+                  </button>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {app.link && (
+                      <a
+                        href={app.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-muted-foreground hover:text-primary p-1.5"
+                        aria-label="Open job link"
+                      >
+                        <ExternalLink size={14} />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeApp(app.id)}
+                      className="text-muted-foreground hover:text-destructive p-1.5"
+                      aria-label="Delete application"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {open && (
+                  <div className="border-t border-border px-4 sm:px-5 py-5 space-y-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <label className="min-w-0">
+                        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                          STATUS
+                        </Mono>
+                        <select
+                          value={app.status}
+                          onChange={(e) =>
+                            updateApp(app.id, { status: e.target.value as ApplicationStatus })
+                          }
+                          className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+                        >
+                          {STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {STATUS_LABELS[s]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="min-w-0">
+                        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                          APPLIED DATE
+                        </Mono>
+                        <input
+                          type="date"
+                          value={app.appliedDate}
+                          onChange={(e) => updateApp(app.id, { appliedDate: e.target.value })}
+                          className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+                        />
+                      </label>
+                      <label className="min-w-0">
+                        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                          LINK
+                        </Mono>
+                        <input
+                          value={app.link}
+                          onChange={(e) => updateApp(app.id, { link: e.target.value })}
+                          placeholder="Posting URL"
+                          className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+                        />
+                      </label>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-3 mb-3">
+                        <Mono className="text-[10px] text-muted-foreground tracking-widest">
+                          INTERVIEW ROUNDS
+                        </Mono>
+                        <button
+                          type="button"
+                          onClick={() => addRound(app)}
+                          className="flex items-center gap-1.5 text-[11px] text-primary hover:text-primary/80"
+                          style={{ fontFamily: "var(--font-mono)" }}
+                        >
+                          <Plus size={12} /> ADD ROUND
+                        </button>
+                      </div>
+
+                      {app.rounds.length === 0 ? (
+                        <p className="text-sm text-muted-foreground border border-dashed border-border p-4">
+                          No rounds yet. After a screen or onsite, add a round and log who / questions / notes.
+                        </p>
+                      ) : (
+                        <div className="space-y-4">
+                          {app.rounds
+                            .slice()
+                            .sort((a, b) => a.roundNumber - b.roundNumber)
+                            .map((r) => (
+                              <div key={r.id} className="border border-border bg-muted/15 p-4 space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex items-center gap-3">
+                                    <Mono className="text-[11px] text-primary">ROUND</Mono>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      value={r.roundNumber}
+                                      onChange={(e) =>
+                                        updateRound(app.id, r.id, {
+                                          roundNumber: Math.max(1, Number(e.target.value) || 1),
+                                        })
+                                      }
+                                      className="w-14 h-8 bg-background border border-border px-2 text-sm text-center focus:outline-none focus:border-primary/40"
+                                    />
+                                    <input
+                                      type="date"
+                                      value={r.date}
+                                      onChange={(e) => updateRound(app.id, r.id, { date: e.target.value })}
+                                      className="h-8 bg-background border border-border px-2 text-sm focus:outline-none focus:border-primary/40"
+                                    />
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeRound(app.id, r.id)}
+                                    className="text-muted-foreground hover:text-destructive"
+                                    aria-label="Remove round"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+
+                                <label className="block min-w-0">
+                                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                                    WHO YOU TALKED WITH
+                                  </Mono>
+                                  <input
+                                    value={r.withWhom}
+                                    onChange={(e) =>
+                                      updateRound(app.id, r.id, { withWhom: e.target.value })
+                                    }
+                                    placeholder="e.g. Alex Chen · Hiring manager"
+                                    className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+                                  />
+                                </label>
+
+                                <label className="block min-w-0">
+                                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                                    QUESTIONS ASKED
+                                  </Mono>
+                                  <textarea
+                                    value={r.questionsAsked}
+                                    onChange={(e) =>
+                                      updateRound(app.id, r.id, { questionsAsked: e.target.value })
+                                    }
+                                    placeholder="One question per line. These feed Plan Next"
+                                    className="w-full h-24 bg-background border border-border p-3 text-sm resize-none focus:outline-none focus:border-primary/40 leading-relaxed"
+                                  />
+                                </label>
+
+                                <label className="block min-w-0">
+                                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                                    REFLECTION / NOTES
+                                  </Mono>
+                                  <textarea
+                                    value={r.reflection}
+                                    onChange={(e) =>
+                                      updateRound(app.id, r.id, { reflection: e.target.value })
+                                    }
+                                    placeholder="What went well, what felt shaky, what to fix next..."
+                                    className="w-full h-24 bg-background border border-border p-3 text-sm resize-none focus:outline-none focus:border-primary/40 leading-relaxed"
+                                  />
+                                </label>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
+                      <Mono className="text-[11px] text-muted-foreground">
+                        {asked.length} collected question{asked.length === 1 ? "" : "s"}
+                      </Mono>
+                      <button
+                        type="button"
+                        onClick={() => handlePlanNext(app)}
+                        className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-sm hover:bg-primary/90 transition-colors"
+                        style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
+                      >
+                        <Sparkles size={14} />
+                        Plan next
+                      </button>
+                    </div>
+
+                    {showPlan && (
+                      <div className="border border-primary/20 bg-card p-5 space-y-5">
+                        <div>
+                          <Mono className="text-[10px] text-primary tracking-widest block mb-2">
+                            ENCOURAGEMENT
+                          </Mono>
+                          <p className="text-sm leading-relaxed text-foreground">{showPlan.encouragement}</p>
+                        </div>
+                        <div>
+                          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+                            FOCUS AREAS
+                          </Mono>
+                          <ul className="space-y-2">
+                            {showPlan.focusAreas.map((f) => (
+                              <li key={f} className="flex items-start gap-2 text-sm">
+                                <span className="text-primary mt-0.5">•</span>
+                                <span className="leading-relaxed">{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+                            PRACTICE THESE
+                          </Mono>
+                          <ul className="space-y-2">
+                            {showPlan.practiceQuestions.map((q) => (
+                              <li key={q} className="text-sm leading-relaxed text-foreground border border-border bg-muted/20 px-3 py-2">
+                                {q}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <Mono className="text-[10px] tracking-widest block mb-2" style={{ color: "#059669" }}>
+                            NEXT ACTIONS
+                          </Mono>
+                          <ul className="space-y-2">
+                            {showPlan.nextActions.map((a) => (
+                              <li key={a} className="flex items-start gap-2 text-sm">
+                                <span className="text-primary mt-0.5">•</span>
+                                <span className="leading-relaxed">{a}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </PageShell>
+  );
+}

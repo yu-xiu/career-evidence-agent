@@ -54,7 +54,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
           {user ? (
             <>
               <Mono className="text-[10px] sm:text-xs text-white/55 hidden md:inline max-w-[140px] truncate">
-                {user.email}
+                {user.name}
               </Mono>
               <button
                 type="button"
