@@ -1,11 +1,19 @@
-export type Page = "landing" | "features" | "analysis" | "interview" | "memory" | "applied";
-export type AnalysisTab = "match" | "evidence" | "gaps" | "followups";
+export type Page =
+  | "landing"
+  | "features"
+  | "pricing"
+  | "analysis"
+  | "interview"
+  | "memory"
+  | "applied";
+
+export type PlanId = "free" | "beta_monthly" | "beta_quarterly";
+export type AnalysisTab = "match" | "evidence" | "gaps" | "rewrite" | "agent";
 export type InterviewPhase = "idle" | "answering" | "followup" | "feedback";
 export type InterviewQuestionKind = "technical" | "behavioral" | "custom";
 export type Strength = "strong" | "partial" | "missing";
 export type EvidenceStatus = "match" | "partial" | "gap";
 export type GapPriority = "critical" | "important" | "minor";
-export type MemorySection = "projects" | "experience" | "skills" | "evidence";
 
 export type ApplicationStatus =
   | "applied"
@@ -44,58 +52,63 @@ export type PrepPlan = {
   nextActions: string[];
 };
 
-/** Template shape for every analysis result page after a run. */
-export type MemoryPickKind = "project" | "experience";
-
-export type MemoryPick = {
-  kind: MemoryPickKind;
-  /** e.g. project name or "Title · Company" */
-  name: string;
-  /** Why this memory item is the best fit for the JD requirement */
-  why: string;
-  /** How to surface it on the resume / in interviews */
-  howToUse: string;
-};
-
+/**
+ * One requirement judged against the resume alone. My Work is deliberately absent: the
+ * score has to describe the document the employer will actually read.
+ */
 export type EvidenceRow = {
   status: EvidenceStatus;
   requirement: string;
+  /** At most 4 words, e.g. "RAG pipelines". The collapsed row shows this. */
+  requirementLabel: string;
   /** What the resume currently shows (may be weak or empty) */
   resumeEvidence: string;
-  /** What Career Memory adds beyond the resume */
-  memoryEvidence: string;
-  /** Best project or experience to lead with for this requirement */
-  bestPick: MemoryPick | null;
+  /** What in the resume carries it, e.g. "Onboarding redesign". Empty when nothing does. */
+  evidenceLabel: string;
+  confidence: number | null;
 };
 
-export type FollowupAnswerKind = "yes" | "no" | "details";
+export type WorkspaceMatch = {
+  kind: "project" | "experience";
+  /** Title of the My Work entry */
+  name: string;
+  /** What makes this the closest thing they have */
+  why: string;
+};
 
-export type EvidenceFollowup = {
-  id: string;
+/** The evidence agent's read on one requirement the resume did not prove. */
+export type GapSuggestion = {
   requirement: string;
-  /** Snapshot of evidence strength when the follow-up was created */
-  initialStatus: EvidenceStatus;
-  resumeSummary: string;
-  memorySummary: string;
-  /** What we already found vs what's still missing */
-  context: string;
-  question: string;
-  answer: {
-    kind: FollowupAnswerKind;
-    details: string;
-    at: string;
-  } | null;
-  resolution: {
-    previousStatus: EvidenceStatus;
-    newStatus: EvidenceStatus;
-    note: string;
-  } | null;
+  status: EvidenceStatus;
+  closest: WorkspaceMatch | null;
+  assessment: string;
+  /** Concrete steps that would turn `closest` into real proof */
+  actions: string[];
+};
+
+/**
+ * One resume line said better, for a requirement the resume only half proves.
+ *
+ * The backend checks every one of these against the stored resume before sending it, so
+ * `after` states no fact and no number that `before` did not already carry.
+ */
+export type BulletRewrite = {
+  requirement: string;
+  /** Short card title, e.g. "LLM API experience". Falls back to `requirement`. */
+  requirementLabel: string;
+  /** The line as it stands in the resume, quoted exactly. */
+  before: string;
+  after: string;
+  /** What the job asked for that the original did not say. */
+  why: string;
+  /** What each square bracket placeholder in `after` wants, e.g. "team size". */
+  needsInput: string[];
 };
 
 export type SkillGap = {
   priority: GapPriority;
   skill: string;
-  /** Assessed against resume + Career Memory overall capability */
+  /** What this gap costs the candidate for this role */
   impact: string;
   action: string;
   /** Showcase / portfolio projects to close the gap */
@@ -103,16 +116,20 @@ export type SkillGap = {
 };
 
 export type AnalysisResult = {
+  id: string;
   role: string;
   company: string;
   overall: number;
   analyzedAt: string;
   summary: string;
   recommendation: string;
-  categories: { label: string; score: number; color: string }[];
+  /** `count` is how many requirements the bar averages. 0 on analyses stored before it existed. */
+  categories: { label: string; score: number; count: number; color: string }[];
   evidence: EvidenceRow[];
   gaps: SkillGap[];
-  followups: EvidenceFollowup[];
+  /** Null until generated. Empty array means generated and nothing to show. */
+  rewrites?: BulletRewrite[] | null;
+  workspaceScan?: GapSuggestion[] | null;
 };
 
 export type InterviewQuestion = {

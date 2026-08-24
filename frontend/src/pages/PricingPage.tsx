@@ -1,0 +1,179 @@
+import { Check } from "lucide-react";
+import { PageShell } from "../components/PageShell";
+import { Display, Mono } from "../components/Typography";
+import { dollars, PLANS, type PaidPlanId } from "../lib/billing";
+import type { PlanId } from "../types";
+
+const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
+const INDIGO = "#4361ee";
+
+/** Same rows on every card so Free vs Pro lines up for a quick scan. */
+const FREE_ITEMS = [
+  "2 analyses / month",
+  "Reopen saved runs free",
+  "Unlimited My Work",
+  "Unlimited Applied",
+  "1 resume rewrite",
+  "1 Evidence Agent scan",
+  "1 interview set",
+  "3 answer scores",
+];
+
+const PRO_ITEMS = [
+  "20 analyses / month",
+  "Reopen saved runs free",
+  "Unlimited My Work",
+  "Unlimited Applied",
+  "Resume rewrites included",
+  "Evidence Agent included",
+  "Interview sets included",
+  "Answer scoring included",
+];
+
+type CardProps = {
+  eyebrow: string;
+  title: string;
+  price: string;
+  period: string;
+  aside?: string;
+  items: string[];
+  cta: string;
+  badge?: string;
+  featured?: boolean;
+  busy?: boolean;
+  onCta: () => void;
+};
+
+function PlanCard({
+  eyebrow,
+  title,
+  price,
+  period,
+  aside,
+  items,
+  cta,
+  badge,
+  featured,
+  busy,
+  onCta,
+}: CardProps) {
+  return (
+    <div
+      className={`bg-card rounded-xl border p-6 sm:p-7 min-w-0 flex flex-col ${
+        featured ? "border-primary/40" : "border-border"
+      }`}
+      style={{ boxShadow: featured ? "0 2px 16px rgba(79,110,158,0.14)" : CARD_SHADOW }}
+    >
+      <div className="flex items-center justify-between gap-3 mb-5 min-h-[22px]">
+        <Mono className={`text-[10px] tracking-widest ${featured ? "text-primary" : "text-muted-foreground"}`}>
+          {eyebrow}
+        </Mono>
+        {badge && (
+          <Mono className="text-[10px] tracking-widest text-white px-2 py-1 rounded" style={{ background: INDIGO }}>
+            {badge}
+          </Mono>
+        )}
+      </div>
+      <Display className="text-xl font-bold block text-foreground mb-4">{title}</Display>
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mb-2">
+        <Display className="text-[2rem] font-bold leading-none text-foreground">{price}</Display>
+        <span className="text-sm text-muted-foreground">{period}</span>
+      </div>
+      <p className="text-xs text-muted-foreground mb-6 min-h-[2.5rem]">{aside ?? "\u00a0"}</p>
+      <ul className="flex-1 mb-8">
+        {items.map((item) => (
+          <li
+            key={item}
+            className="flex gap-2.5 text-sm text-foreground leading-snug min-h-[2rem] items-start py-1"
+          >
+            <Check size={15} className="text-strong shrink-0 mt-0.5" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onCta}
+        className={`w-full py-2.5 rounded-lg text-sm font-semibold transition-all disabled:opacity-60 ${
+          featured
+            ? "bg-primary text-primary-foreground hover:bg-primary/90"
+            : "border border-border text-foreground hover:bg-muted"
+        }`}
+        style={featured ? { boxShadow: "0 2px 12px rgba(79,110,158,0.30)" } : undefined}
+      >
+        {busy ? "Opening checkout…" : cta}
+      </button>
+    </div>
+  );
+}
+
+type PricingPageProps = {
+  signedIn: boolean;
+  busyPlan: PaidPlanId | null;
+  error: string | null;
+  onSelectPlan: (planId: PlanId) => void;
+};
+
+export function PricingPage({ signedIn, busyPlan, error, onSelectPlan }: PricingPageProps) {
+  const monthly = PLANS.beta_monthly;
+  const quarterly = PLANS.beta_quarterly;
+
+  return (
+    <PageShell>
+      <div className="mb-10 min-w-0">
+        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">PRICING</Mono>
+        <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
+          Pay for a new run, not a guess
+        </Display>
+        <p className="text-sm text-muted-foreground mt-2 max-w-xl">
+          Start free, then upgrade for more targeted job analyses, stronger evidence, resume guidance,
+          and interview prep.
+        </p>
+      </div>
+
+      {error && (
+        <p className="mb-6 text-sm text-destructive bg-destructive/8 border border-destructive/15 rounded-lg px-4 py-3">
+          {error}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch min-w-0">
+        <PlanCard
+          eyebrow={PLANS.free.eyebrow}
+          title={PLANS.free.name}
+          price={dollars(0)}
+          period="/ month"
+          items={FREE_ITEMS}
+          cta={signedIn ? "Go to analysis" : "Start free"}
+          onCta={() => onSelectPlan("free")}
+        />
+        <PlanCard
+          eyebrow={monthly.eyebrow}
+          title={`${monthly.name} monthly`}
+          price={dollars(monthly.amountCents)}
+          period="/ month"
+          aside={`List ${dollars(monthly.listAmountCents ?? 0)}`}
+          items={PRO_ITEMS}
+          cta="Subscribe monthly"
+          badge="MOST FLEXIBLE"
+          featured
+          busy={busyPlan === "beta_monthly"}
+          onCta={() => onSelectPlan("beta_monthly")}
+        />
+        <PlanCard
+          eyebrow={quarterly.eyebrow}
+          title={`${quarterly.name} quarterly`}
+          price={dollars(quarterly.amountCents)}
+          period="/ quarter"
+          aside="About $13 / month"
+          items={PRO_ITEMS}
+          cta="Subscribe quarterly"
+          badge="BEST VALUE"
+          busy={busyPlan === "beta_quarterly"}
+          onCta={() => onSelectPlan("beta_quarterly")}
+        />
+      </div>
+    </PageShell>
+  );
+}

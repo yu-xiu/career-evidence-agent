@@ -5,9 +5,10 @@ import type { AuthMode } from "./AuthModal";
 
 const LINKS: { label: string; id: Page }[] = [
   { label: "Features", id: "features" },
+  { label: "Pricing", id: "pricing" },
   { label: "Analysis", id: "analysis" },
   { label: "Interview", id: "interview" },
-  { label: "Memory", id: "memory" },
+  { label: "My Work", id: "memory" },
   { label: "Applied", id: "applied" },
 ];
 
@@ -21,27 +22,32 @@ type NavProps = {
 
 export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-primary" style={{ boxShadow: "0 1px 0 rgba(255,255,255,0.1)" }}>
-      <div className="max-w-7xl mx-auto w-full min-w-0 px-4 sm:px-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 h-[52px]">
+    <nav
+      className="fixed top-0 left-0 right-0 z-50 bg-card border-b border-border"
+      style={{ boxShadow: "0 1px 3px rgba(26,31,54,0.04)" }}
+    >
+      <div className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 h-[56px]">
         <button
           type="button"
           onClick={() => setPage("landing")}
-          className="flex items-baseline gap-0.5 shrink-0 justify-self-start"
+          className="flex items-center gap-2 shrink-0 justify-self-start h-8"
         >
-          <Display className="font-bold text-base sm:text-lg tracking-tight text-white">DaResume</Display>
-          <span className="text-white/60 text-lg leading-none" style={{ fontFamily: "var(--font-display)" }}>
-            .
-          </span>
+          <img src="/logo-mark.png" alt="" className="w-8 h-8 shrink-0" />
+          <Display className="font-bold text-[22px] sm:text-[26px] leading-none tracking-tight text-brand-ink flex items-center h-8">
+            Da<span className="text-brand-accent">Resume</span>
+          </Display>
         </button>
 
-        <div className="flex items-center justify-center gap-0.5 min-w-0 justify-self-center">
+        <div className="flex items-center justify-center gap-0.5 min-w-0 justify-self-center overflow-x-auto">
           {LINKS.map((l) => (
             <button
               type="button"
               key={l.id}
               onClick={() => setPage(l.id)}
               className={`px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs rounded transition-colors ${
-                page === l.id ? "bg-white/15 text-white" : "text-white/60 hover:text-white hover:bg-white/10"
+                page === l.id
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
               style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
             >
@@ -53,13 +59,13 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
         <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 justify-self-end">
           {user ? (
             <>
-              <Mono className="text-[10px] sm:text-xs text-white/55 hidden md:inline max-w-[140px] truncate">
+              <Mono className="text-[10px] sm:text-xs text-muted-foreground hidden md:inline max-w-[140px] truncate">
                 {user.name}
               </Mono>
               <button
                 type="button"
                 onClick={onSignOut}
-                className="px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs text-white/70 hover:text-white border border-white/20 hover:bg-white/10 rounded transition-colors"
+                className="px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded transition-colors"
                 style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
               >
                 SIGN OUT
@@ -70,7 +76,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
               <button
                 type="button"
                 onClick={() => onOpenAuth("signin")}
-                className="px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs text-white/70 hover:text-white border border-white/20 hover:bg-white/10 rounded transition-colors"
+                className="px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded transition-colors"
                 style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
               >
                 SIGN IN
@@ -78,7 +84,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs bg-white text-primary hover:bg-white/90 rounded transition-colors font-medium"
+                className="px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs bg-brand-accent text-white hover:bg-brand-accent/90 rounded transition-colors font-medium"
                 style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
               >
                 SIGN UP

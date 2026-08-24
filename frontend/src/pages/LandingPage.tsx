@@ -16,7 +16,7 @@ const MODULES: { id: Page; num: string; label: string; desc: string }[] = [
     id: "analysis",
     num: "02",
     label: "RUN ANALYSIS",
-    desc: "Upload your resume and paste a job description. The agent searches career evidence and scores each requirement.",
+    desc: "Upload your resume and paste a job description. The agent scores your resume against every requirement, one by one.",
   },
   {
     id: "interview",
@@ -27,15 +27,15 @@ const MODULES: { id: Page; num: string; label: string; desc: string }[] = [
   {
     id: "memory",
     num: "04",
-    label: "CAREER MEMORY",
-    desc: "Your projects, experience, and skills indexed and searchable, so evidence is ready for any role.",
+    label: "MY WORK",
+    desc: "Your projects and experience indexed and searchable, so the agent can find what closes a gap.",
   },
 ];
 
 export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
   return (
-    <div className="min-h-dvh w-full min-w-0 pt-[52px]">
-      <section className="max-w-7xl mx-auto w-full min-w-0 px-4 sm:px-6 pt-10 sm:pt-16 pb-14">
+    <div className="min-h-dvh w-full min-w-0 pt-[56px]">
+      <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 pt-10 sm:pt-16 pb-14">
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] gap-10 xl:gap-16 items-start min-w-0">
           <div className="xl:pt-3 min-w-0">
             <div className="inline-flex items-center gap-2 bg-primary/8 border border-primary/15 px-3 py-1.5 rounded-full mb-8">
@@ -73,6 +73,13 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
               >
                 Explore features
               </button>
+              <button
+                type="button"
+                onClick={() => setPage("pricing")}
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4 decoration-border"
+              >
+                See pricing
+              </button>
             </div>
 
             <div className="mt-10 pt-8 border-t border-border flex flex-wrap items-center gap-6 sm:gap-8">
@@ -101,7 +108,7 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto w-full min-w-0 px-4 sm:px-6 border-t border-border">
+      <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 border-t border-border">
         <div className="py-3">
           <Mono className="text-[10px] text-muted-foreground tracking-widest">WHAT YOU GET</Mono>
         </div>
@@ -129,7 +136,7 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto w-full min-w-0 px-4 sm:px-6 border-t border-border pt-14 pb-20">
+      <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 border-t border-border pt-14 pb-20">
         <div className="mb-8 min-w-0">
           <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">SHOWCASE</Mono>
           <h2
@@ -139,8 +146,8 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
             What an analysis looks like
           </h2>
           <p className="text-sm text-muted-foreground mt-2 max-w-xl">
-            A walkthrough of the result layout (job match, evidence map, skill gaps, and evidence follow-ups), filled
-            with sample data.
+            A walkthrough of the result layout (job match, evidence map, skill gaps, and the
+            evidence agent), filled with sample data.
           </p>
         </div>
         <div className="min-w-0">
