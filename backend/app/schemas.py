@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field
 EvidenceStatus = Literal["match", "partial", "gap"]
 GapPriority = Literal["critical", "important", "minor"]
 MemoryKind = Literal["project", "experience", "skill", "evidence"]
-FollowupAnswerKind = Literal["yes", "no", "details"]
 
 
 # ------------------------------------------------------------------- memory
@@ -36,47 +35,72 @@ class MemoryEntryOut(BaseModel):
     createdAt: str
 
 
+class DuplicateOut(BaseModel):
+    """An ingested entry that resembles one already filed, waiting on the user."""
+
+    id: str
+    kind: MemoryKind
+    title: str
+    body: str
+    metadata: dict[str, Any]
+    similarity: float
+    existing: MemoryEntryOut
+
+
+class DuplicateResolve(BaseModel):
+    # merge folds the new bullets into the existing entry, keep adds it as its own entry,
+    # discard throws the candidate away.
+    action: Literal["merge", "keep", "discard"]
+
+
 # ----------------------------------------------------------------- analysis
 
 
-class MemoryPick(BaseModel):
-    kind: Literal["project", "experience"]
-    name: str
-    why: str
-    howToUse: str
-
-
 class EvidenceRow(BaseModel):
+    """One requirement judged against the resume. No My Work here, by design: see graph.py."""
+
     status: EvidenceStatus
     requirement: str
     resumeEvidence: str
-    memoryEvidence: str
     confidence: float | None = None
-    bestPick: MemoryPick | None = None
+    # The scannable half of the row. Both fall back to the full text on rows stored before
+    # labels existed, so the UI never has to render a blank cell.
+    requirementLabel: str = ""
+    evidenceLabel: str = ""
 
 
-class FollowupAnswer(BaseModel):
-    kind: FollowupAnswerKind
-    details: str
-    at: str
+class WorkspaceMatch(BaseModel):
+    kind: Literal["project", "experience"]
+    name: str
+    why: str
 
 
-class FollowupResolution(BaseModel):
-    previousStatus: EvidenceStatus
-    newStatus: EvidenceStatus
-    note: str
+class GapSuggestion(BaseModel):
+    """What the evidence agent found in My Work for one unproven requirement."""
 
-
-class EvidenceFollowup(BaseModel):
-    id: str
     requirement: str
-    initialStatus: EvidenceStatus
-    resumeSummary: str
-    memorySummary: str
-    context: str
-    question: str
-    answer: FollowupAnswer | None = None
-    resolution: FollowupResolution | None = None
+    status: EvidenceStatus
+    closest: WorkspaceMatch | None = None
+    assessment: str
+    actions: list[str] = Field(default_factory=list)
+
+
+class BulletRewrite(BaseModel):
+    """One resume line said better, for a requirement the resume only half proves.
+
+    Everything here is verified against the stored resume before it is returned, so `after`
+    never states a fact, and never states a number, that `before` did not already carry.
+    See services/rewrite.py.
+    """
+
+    requirement: str
+    # Short title for the card. Falls back to `requirement` when empty (older model replies).
+    requirementLabel: str = ""
+    before: str
+    after: str
+    why: str
+    # Square bracket placeholders in `after`, named. The rewrite asks rather than guesses.
+    needsInput: list[str] = Field(default_factory=list)
 
 
 class SkillGap(BaseModel):
@@ -90,6 +114,9 @@ class SkillGap(BaseModel):
 class ScoreCategory(BaseModel):
     label: str
     score: int
+    # How many requirements this bar averages. Defaults to 0 on analyses stored before the
+    # field existed, and the UI hides the count rather than printing "0 requirements".
+    count: int = 0
     color: str = "bg-[#4361ee]"
 
 
@@ -112,8 +139,10 @@ class AnalysisResult(BaseModel):
     categories: list[ScoreCategory]
     evidence: list[EvidenceRow]
     gaps: list[SkillGap]
-    followups: list[EvidenceFollowup]
     trace: list[TraceEvent] = Field(default_factory=list)
+    # Null until the user has generated them. Empty list means generated and nothing to show.
+    rewrites: list[BulletRewrite] | None = None
+    workspaceScan: list[GapSuggestion] | None = None
 
 
 class AnalysisSummary(BaseModel):
@@ -123,17 +152,20 @@ class AnalysisSummary(BaseModel):
     overall: int
     analyzedAt: str
     status: Literal["running", "done", "error"]
+    # The gap worth acting on first, so the history list says what to do next.
+    topGap: str = ""
 
 
 class AnalysisRequest(BaseModel):
+    # Required, because a job description often does not name the role anywhere in its body
+    # and the result has to be able to say what was applied for.
+    jobTitle: str = Field(min_length=2, max_length=200)
     jdText: str = Field(min_length=20, max_length=20000)
     resumeText: str = Field(min_length=20, max_length=40000)
     resumeLabel: str = "resume"
-
-
-class FollowupAnswerRequest(BaseModel):
-    kind: FollowupAnswerKind
-    details: str = Field(default="", max_length=4000)
+    # Default on. Phone, email, and street address are stripped before any model call.
+    # Turning it off sends the resume as typed, which most candidates should not need.
+    privacyMode: bool = True
 
 
 # ---------------------------------------------------------------- interview
@@ -191,3 +223,15 @@ class ApplicationIn(BaseModel):
 
 class ApplicationOut(ApplicationIn):
     id: str
+
+
+# ------------------------------------------------------------------- billing
+
+
+class CheckoutIn(BaseModel):
+    planId: Literal["beta_monthly", "beta_quarterly"]
+
+
+class CheckoutOut(BaseModel):
+    url: str
+    planId: Literal["beta_monthly", "beta_quarterly"]
