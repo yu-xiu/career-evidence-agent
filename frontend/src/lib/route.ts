@@ -13,6 +13,9 @@ const PAGE_PATH: Record<Page, string> = {
   landing: "/",
   features: "/features",
   pricing: "/pricing",
+  terms: "/terms",
+  privacy: "/privacy",
+  contact: "/contact",
   account: "/account",
   analysis: "/analysis",
   interview: "/interview",
@@ -25,7 +28,14 @@ const PATH_PAGE = new Map<string, Page>(
 );
 
 export function isPublicPage(page: Page): boolean {
-  return page === "landing" || page === "features" || page === "pricing";
+  return (
+    page === "landing" ||
+    page === "features" ||
+    page === "pricing" ||
+    page === "terms" ||
+    page === "privacy" ||
+    page === "contact"
+  );
 }
 
 export function parsePath(pathname: string): AppRoute {

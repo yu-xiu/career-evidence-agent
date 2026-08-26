@@ -7,7 +7,7 @@ import type { Page } from "../types";
 
 export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
   return (
-    <div className="min-h-dvh w-full min-w-0 pt-[var(--nav-offset)]">
+    <div className="flex-1 w-full min-w-0 pt-[var(--nav-offset)]">
       <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 pt-10 sm:pt-16 pb-14">
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] gap-10 xl:gap-16 items-start min-w-0">
           <div className="xl:pt-3 min-w-0">

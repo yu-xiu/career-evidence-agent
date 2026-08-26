@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AuthModal, type AuthMode } from "./components/AuthModal";
+import { Footer } from "./components/Footer";
 import { Nav } from "./components/Nav";
 import { SetupNotice } from "./components/SetupNotice";
 import { signOut, startAuthWatcher, type AuthUser } from "./lib/auth";
@@ -21,6 +22,9 @@ import { FeaturesPage } from "./pages/FeaturesPage";
 import { InterviewPage } from "./pages/InterviewPage";
 import { LandingPage } from "./pages/LandingPage";
 import { PricingPage } from "./pages/PricingPage";
+import { ContactPage } from "./pages/ContactPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
+import { TermsPage } from "./pages/TermsPage";
 import { getFeature } from "./data/features";
 import type { Page, PlanId } from "./types";
 import type { PaidPlanId } from "./lib/billing";
@@ -196,7 +200,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh w-full min-w-0 overflow-x-clip bg-background text-foreground">
+    <div className="min-h-dvh w-full min-w-0 overflow-x-clip bg-background text-foreground flex flex-col">
       <Nav
         page={page}
         setPage={requireAuth}
@@ -210,49 +214,56 @@ export default function App() {
           go({ page: "landing" }, "replace", null);
         }}
       />
-      {page === "landing" && <LandingPage setPage={requireAuth} />}
-      {page === "features" && !featureSlug && (
-        <FeaturesPage onOpenFeature={(slug) => go({ page: "features", featureSlug: slug })} />
-      )}
-      {page === "features" && featureSlug && (
-        <FeatureDetailPage
-          slug={featureSlug}
-          signedIn={Boolean(user)}
-          onBack={() => go({ page: "features" })}
-          onTry={() => tryFeature(getFeature(featureSlug)?.tryPage ?? "analysis")}
-        />
-      )}
-      {page === "pricing" && (
-        <PricingPage
-          signedIn={Boolean(user)}
-          busyPlan={busyPlan}
-          error={checkoutError}
-          onSelectPlan={selectPlan}
-        />
-      )}
-      {page === "account" && user && (
-        <AccountPage
-          user={user}
-          onSeePlans={() => go({ page: "pricing" })}
-          onDeleted={() => {
-            void signOut();
-            go({ page: "landing" }, "replace", null);
-          }}
-        />
-      )}
-      {page === "analysis" && user && (
-        <AnalysisPage
-          setPage={requireAuth}
-          analysisId={analysisId}
-          onOpenResult={(id) => go({ page: "analysis", analysisId: id })}
-          onCloseResult={closeAnalysisResult}
-        />
-      )}
-      {page === "interview" && user && <InterviewPage applicationId={applicationId} />}
-      {page === "memory" && user && <CareerMemoryPage />}
-      {page === "applied" && user && (
-        <AppliedPage onPrepareInterview={(id) => go({ page: "interview", applicationId: id })} />
-      )}
+      <div className="flex-1 flex flex-col min-w-0">
+        {page === "landing" && <LandingPage setPage={requireAuth} />}
+        {page === "features" && !featureSlug && (
+          <FeaturesPage onOpenFeature={(slug) => go({ page: "features", featureSlug: slug })} />
+        )}
+        {page === "features" && featureSlug && (
+          <FeatureDetailPage
+            slug={featureSlug}
+            signedIn={Boolean(user)}
+            onBack={() => go({ page: "features" })}
+            onTry={() => tryFeature(getFeature(featureSlug)?.tryPage ?? "analysis")}
+          />
+        )}
+        {page === "pricing" && (
+          <PricingPage
+            signedIn={Boolean(user)}
+            busyPlan={busyPlan}
+            error={checkoutError}
+            onSelectPlan={selectPlan}
+          />
+        )}
+        {page === "terms" && <TermsPage setPage={requireAuth} />}
+        {page === "privacy" && <PrivacyPage setPage={requireAuth} />}
+        {page === "contact" && <ContactPage />}
+        {page === "account" && user && (
+          <AccountPage
+            user={user}
+            onSeePlans={() => go({ page: "pricing" })}
+            onDeleted={() => {
+              void signOut();
+              go({ page: "landing" }, "replace", null);
+            }}
+          />
+        )}
+        {page === "analysis" && user && (
+          <AnalysisPage
+            setPage={requireAuth}
+            analysisId={analysisId}
+            onOpenResult={(id) => go({ page: "analysis", analysisId: id })}
+            onCloseResult={closeAnalysisResult}
+          />
+        )}
+        {page === "interview" && user && <InterviewPage applicationId={applicationId} />}
+        {page === "memory" && user && <CareerMemoryPage />}
+        {page === "applied" && user && (
+          <AppliedPage onPrepareInterview={(id) => go({ page: "interview", applicationId: id })} />
+        )}
+      </div>
+
+      <Footer page={page} setPage={requireAuth} />
 
       {authMode && (
         <AuthModal

@@ -109,7 +109,7 @@ A `profiles` row means the person finished sign up. `POST /account/register` wri
 
 ## Frontend pages
 
-`App.tsx` holds `page`, the signed in user, and the auth modal. Each page change is a History API entry so the browser Back button returns to the previous screen. Paths live in `frontend/src/lib/route.ts`. `Nav` is always on screen. Landing, Features, feature stories, and Pricing are public. Every other page opens the sign in modal if there is no user.
+`App.tsx` holds `page`, the signed in user, and the auth modal. Each page change is a History API entry so the browser Back button returns to the previous screen. Paths live in `frontend/src/lib/route.ts`. `Nav` is always on screen. A site footer with copyright, Terms, Privacy, Contact, and “Powered by Darluwin AI Labs” sits on every page. Landing, Features, feature stories, Pricing, Terms, Privacy, and Contact are public. Every other page opens the sign in modal if there is no user.
 
 | Page | Path | Code | Role |
 | --- | --- | --- | --- |
@@ -117,6 +117,9 @@ A `profiles` row means the person finished sign up. `POST /account/register` wri
 | Features | `/features` | `FeaturesPage` | What the product does |
 | Feature story | `/features/:slug` | `FeatureDetailPage` | Public walkthrough. Cards do not open gated product pages |
 | Pricing | `/pricing` | `PricingPage` | Free and Beta Pro. Checkout sends `planId` to `/billing/checkout` |
+| Terms | `/terms` | `TermsPage` | Terms of use |
+| Privacy | `/privacy` | `PrivacyPage` | Privacy policy |
+| Contact | `/contact` | `ContactPage` | Email for Darluwin AI Labs |
 | Account | `/account` | `AccountPage` | Plan, usage this period, email, Stripe portal, delete account |
 | Analysis | `/analysis`, `/analysis/:id` | `AnalysisPage` + `AnalysisResultsView` | Input, history, results |
 | Experience | `/experience` | `CareerMemoryPage` | Cards, duplicate review, add and edit by hand |
@@ -256,6 +259,8 @@ Match the existing chrome. Do not invent a second look.
 **Cards.** `bg-card rounded-xl border border-border` plus `--card-shadow`. Interview uses `.figma-card`. Do not add hover lift on ordinary cards. Feature cards on `/features` are the exception: they lift on hover so they read as clickable.
 
 **Nav.** Fixed. Inner bar is 56px, plus the device safe area on notched phones. Logo mark 32px, wordmark aligned to it, then a BETA pill (hidden on the smallest phones). Below `lg`, Features and Pricing stay on the bar. Analysis, Interview, Experience, Applied, and auth sit in a More dropdown on the right. Sign up uses brand green. Sign in is an outline.
+
+**Footer.** On every page. Left is `© {year} Darluwin AI Labs`. Terms, Privacy, and Contact are public routes. Right is “Powered by Darluwin AI Labs”.
 
 **Copy.** Short sentences. No em dash, no en dash, no hyphen used as punctuation. Hyphens inside words are fine. Deletes go through `ConfirmDialog`.
 
