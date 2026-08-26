@@ -24,7 +24,9 @@ from ..db import service_client
 log = logging.getLogger(__name__)
 
 PlanId = Literal["free", "beta_monthly", "beta_quarterly", "staff"]
-UsageKind = Literal["analysis", "rewrite", "workspace_scan", "interview_set", "interview_score"]
+UsageKind = Literal[
+    "analysis", "rewrite", "workspace_scan", "interview_set", "interview_score", "prep_plan"
+]
 
 # Same numbers as the pricing page. `analyses` is the only one the UI shows today.
 # A None limit means no quota: `staff` is for maintenance and testing accounts, which have

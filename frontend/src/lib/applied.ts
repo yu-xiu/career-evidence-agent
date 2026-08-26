@@ -34,9 +34,16 @@ export function createApplication(input: {
   });
 }
 
+/** Listed field by field on purpose: prepPlan comes back on the row but is not ours to write. */
 export function saveApplication(app: JobApplication): Promise<JobApplication> {
-  const { id, ...body } = app;
-  return apiSend<JobApplication>("PATCH", `/applications/${id}`, body);
+  return apiSend<JobApplication>("PATCH", `/applications/${app.id}`, {
+    company: app.company,
+    title: app.title,
+    status: app.status,
+    appliedDate: app.appliedDate,
+    link: app.link,
+    rounds: app.rounds,
+  });
 }
 
 export function deleteApplication(id: string): Promise<void> {
@@ -68,59 +75,15 @@ export function collectAskedQuestions(app: JobApplication): string[] {
 }
 
 /**
- * Build a next-round prep plan from collected interview notes.
- * Frontend-only mock. Swap for LLM + backend later.
+ * Ask the model to plan the next round.
+ *
+ * This used to be keyword matching in the browser, which meant an application with no
+ * rounds written yet always got the same three questions. The server reads the rounds,
+ * the practice bound to this application, and Experience.
+ *
+ * The result is stored on the row, so calling this with refresh false returns the plan
+ * that already exists and costs nothing. Pass true to pay for a new one.
  */
-export function buildPrepPlan(app: JobApplication): PrepPlan {
-  const questions = collectAskedQuestions(app);
-  const people = app.rounds
-    .map((r) => r.withWhom.trim())
-    .filter(Boolean);
-  const uniquePeople = [...new Set(people)];
-  const latestReflection = [...app.rounds]
-    .reverse()
-    .map((r) => r.reflection.trim())
-    .find(Boolean);
-
-  const encouragement =
-    app.rounds.length === 0
-      ? `You’ve already taken a real step by tracking ${app.company}. Showing up prepared for the first conversation is half the win. Everything in Experience is ready when you are.`
-      : `You’ve already earned a seat at ${app.company} past round ${Math.max(...app.rounds.map((r) => r.roundNumber), 0)}. That means they see signal in your background. The next round is about clarity and specificity, not proving you belong from zero.`;
-
-  const focusAreas: string[] = [];
-  if (questions.some((q) => /sql|data|metric|a\/b|experiment/i.test(q))) {
-    focusAreas.push("Rehearse one metrics / experimentation story with numbers from Experience");
-  }
-  if (questions.some((q) => /lead|team|conflict|stakeholder|priorit/i.test(q))) {
-    focusAreas.push("Prep a cross-functional leadership STAR story (Synthex pod-style)");
-  }
-  if (questions.some((q) => /system|design|technical|architect/i.test(q))) {
-    focusAreas.push("Sketch a simple architecture or tradeoff diagram for a past project");
-  }
-  if (focusAreas.length === 0) {
-    focusAreas.push("Tighten one 90-second career narrative tied to this role’s top requirements");
-    focusAreas.push("Prepare 2 thoughtful questions for the interviewers about their roadmap");
-  }
-  if (latestReflection) {
-    focusAreas.push("Address the friction you noted in your last reflection before it shows up again");
-  }
-
-  const practiceQuestions =
-    questions.length > 0
-      ? questions.slice(0, 5)
-      : [
-          `Why ${app.company}, and why this ${app.title} role now?`,
-          "Walk me through a project you’d highlight for this team.",
-          "Tell me about a time you influenced without authority.",
-        ];
-
-  const nextActions = [
-    uniquePeople.length
-      ? `Look up ${uniquePeople.slice(0, 2).join(" & ")}, note one shared context to reference`
-      : "Confirm interviewer names/roles if not yet known",
-    "Add the toughest asked question into Interview → Custom Questions and practice once",
-    "Write a 4-bullet leave-behind: impact, tradeoff, metric, lesson",
-  ];
-
-  return { encouragement, focusAreas, practiceQuestions, nextActions };
+export function generatePrepPlan(applicationId: string, refresh: boolean): Promise<PrepPlan> {
+  return apiSend<PrepPlan>("POST", `/applications/${applicationId}/prep-plan`, { refresh });
 }

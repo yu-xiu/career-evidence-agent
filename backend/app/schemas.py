@@ -175,6 +175,9 @@ class AnalysisRequest(BaseModel):
 class InterviewGenerateRequest(BaseModel):
     jdText: str = Field(min_length=20, max_length=20000)
     count: int = Field(default=4, ge=1, le=8)
+    # Questions already in the bank. Sent so a second round of generation adds to the set
+    # instead of asking the same thing again in different words.
+    exclude: list[str] = Field(default_factory=list, max_length=60)
 
 
 class InterviewQuestion(BaseModel):
@@ -201,6 +204,42 @@ class InterviewFeedback(BaseModel):
     suggestedAnswer: str
 
 
+class InterviewAnswer(BaseModel):
+    """What the person said for one question, and what it scored."""
+
+    answer: str = ""
+    followupAnswer: str = ""
+    feedback: InterviewFeedback | None = None
+
+
+class InterviewSessionIn(BaseModel):
+    label: str = Field(default="Practice session", max_length=200)
+    # The Applied row this run prepares for. Null when practice started on its own.
+    applicationId: str | None = None
+    jdText: str = Field(default="", max_length=20000)
+    questions: list[InterviewQuestion] = Field(default_factory=list)
+    # Keyed by question id, so regenerating the bank cannot overwrite a paid score.
+    results: dict[str, InterviewAnswer] = Field(default_factory=dict)
+    queueIndex: int = Field(default=0, ge=0)
+
+
+class InterviewSessionOut(InterviewSessionIn):
+    id: str
+    updatedAt: str
+
+
+class InterviewSessionSummary(BaseModel):
+    """List row. The full bank stays behind a second request."""
+
+    id: str
+    label: str
+    applicationId: str | None
+    questionCount: int
+    scoredCount: int
+    averageScore: int | None
+    updatedAt: str
+
+
 # ------------------------------------------------------------- applications
 
 
@@ -222,8 +261,25 @@ class ApplicationIn(BaseModel):
     rounds: list[ApplicationRound] = Field(default_factory=list)
 
 
+class PrepPlan(BaseModel):
+    """What to do before the next round of one application."""
+
+    encouragement: str
+    focusAreas: list[str] = Field(default_factory=list)
+    practiceQuestions: list[str] = Field(default_factory=list)
+    nextActions: list[str] = Field(default_factory=list)
+
+
+class PrepPlanRequest(BaseModel):
+    # False returns the stored plan when there is one, so reopening the card is free.
+    refresh: bool = False
+
+
 class ApplicationOut(ApplicationIn):
     id: str
+    # Written by the prep-plan route, never by the client. PATCH ignores it.
+    prepPlan: PrepPlan | None = None
+    prepPlanAt: str | None = None
 
 
 # ------------------------------------------------------------------- billing

@@ -5,6 +5,8 @@ export type AppRoute = {
   page: Page;
   analysisId?: string;
   featureSlug?: string;
+  /** Interview practice prepared for one Applied row. */
+  applicationId?: string;
 };
 
 const PAGE_PATH: Record<Page, string> = {
@@ -35,6 +37,9 @@ export function parsePath(pathname: string): AppRoute {
   if (parts[0] === "features" && parts.length === 2) {
     return { page: "features", featureSlug: decodeURIComponent(parts[1]) };
   }
+  if (parts[0] === "interview" && parts.length === 2) {
+    return { page: "interview", applicationId: decodeURIComponent(parts[1]) };
+  }
   const page = PATH_PAGE.get(`/${parts[0]}`);
   if (page && parts.length === 1) return { page };
   return { page: "landing" };
@@ -46,6 +51,9 @@ export function pathFor(route: AppRoute): string {
   }
   if (route.page === "features" && route.featureSlug) {
     return `/features/${encodeURIComponent(route.featureSlug)}`;
+  }
+  if (route.page === "interview" && route.applicationId) {
+    return `/interview/${encodeURIComponent(route.applicationId)}`;
   }
   return PAGE_PATH[route.page];
 }

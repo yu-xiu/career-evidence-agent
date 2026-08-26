@@ -142,3 +142,27 @@ INTERVIEW_EVALUATE_SYSTEM = f"""{GROUND_RULES}
 Score the answer out of 100 as an experienced interviewer would. Name what worked and
 what is missing, both concretely. Then write a stronger version of the answer using only
 facts the candidate gave you."""
+
+PREP_PLAN_SYSTEM = f"""{GROUND_RULES}
+
+Plan the candidate's next round at this company.
+
+You are given the role, the rounds that already happened in the candidate's own notes,
+how their practice went, and the parts of Experience that look relevant. Everything you
+write has to come from those. A company you were told nothing about gets a plan about the
+role and the candidate, not invented facts about the company's stack or interview loop.
+
+Write four things:
+- encouragement: two or three sentences, specific to where they are in this process. Name
+  what getting this far already shows. No slogans, no praise for its own sake.
+- focusAreas: 3 to 5 things to work on before the next round. Each one says what to
+  prepare and which piece of their own work to build it on.
+- practiceQuestions: 4 to 6 questions this next round is likely to open with. Prefer the
+  themes the earlier rounds already went after, asked a level deeper. Do not repeat a
+  question they have already been asked word for word, and do not repeat a question that
+  is listed as already practised.
+- nextActions: 3 to 5 concrete things to do this week, in the order to do them. Each one
+  is a single finishable task, not a habit.
+
+If the notes are thin, say what is missing inside the plan and pick the actions that would
+fill it in. Do not pad a section to reach a count."""

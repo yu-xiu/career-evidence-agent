@@ -34,6 +34,9 @@ export default function App() {
   const [page, setPage] = useState<Page>(() => publicBoot().page);
   const [analysisId, setAnalysisId] = useState<string | undefined>(() => publicBoot().analysisId);
   const [featureSlug, setFeatureSlug] = useState<string | undefined>(() => publicBoot().featureSlug);
+  const [applicationId, setApplicationId] = useState<string | undefined>(
+    () => publicBoot().applicationId,
+  );
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -50,6 +53,7 @@ export default function App() {
     setPage(route.page);
     setAnalysisId(route.page === "analysis" ? route.analysisId : undefined);
     setFeatureSlug(route.page === "features" ? route.featureSlug : undefined);
+    setApplicationId(route.page === "interview" ? route.applicationId : undefined);
   };
 
   const writeUrl = (route: AppRoute, mode: "push" | "replace") => {
@@ -86,6 +90,7 @@ export default function App() {
         setPage("landing");
         setAnalysisId(undefined);
         setFeatureSlug(undefined);
+        setApplicationId(undefined);
         return;
       }
       applyRoute(route);
@@ -243,9 +248,11 @@ export default function App() {
           onCloseResult={closeAnalysisResult}
         />
       )}
-      {page === "interview" && user && <InterviewPage />}
+      {page === "interview" && user && <InterviewPage applicationId={applicationId} />}
       {page === "memory" && user && <CareerMemoryPage />}
-      {page === "applied" && user && <AppliedPage setPage={requireAuth} />}
+      {page === "applied" && user && (
+        <AppliedPage onPrepareInterview={(id) => go({ page: "interview", applicationId: id })} />
+      )}
 
       {authMode && (
         <AuthModal

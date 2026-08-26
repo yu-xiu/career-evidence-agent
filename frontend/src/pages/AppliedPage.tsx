@@ -3,32 +3,51 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
-  Mic,
   Plus,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PageShell } from "../components/PageShell";
 import { Display, Mono } from "../components/Typography";
 import {
   STATUS_LABELS,
-  buildPrepPlan,
   collectAskedQuestions,
   createApplication,
   createRound,
   deleteApplication,
+  generatePrepPlan,
   loadApplications,
   saveApplication,
 } from "../lib/applied";
-import type { ApplicationStatus, JobApplication, Page, PrepPlan } from "../types";
+import { listInterviewSessions, practiceForApplication } from "../lib/interview";
+import type {
+  ApplicationStatus,
+  InterviewRound,
+  InterviewSessionSummary,
+  JobApplication,
+  PrepPlan,
+} from "../types";
 
 const STATUSES = Object.keys(STATUS_LABELS) as ApplicationStatus[];
 
-export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
+export function AppliedPage({
+  onPrepareInterview,
+}: {
+  onPrepareInterview: (applicationId: string) => void;
+}) {
   const [apps, setApps] = useState<JobApplication[]>([]);
+  const [practice, setPractice] = useState<InterviewSessionSummary[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [plan, setPlan] = useState<{ appId: string; plan: PrepPlan } | null>(null);
+  const [planning, setPlanning] = useState<string | null>(null);
+  const [planError, setPlanError] = useState<{ appId: string; message: string } | null>(null);
   const [saveState, setSaveState] = useState<Record<string, "idle" | "saving" | "saved">>({});
+  const [pendingRound, setPendingRound] = useState<{
+    appId: string;
+    company: string;
+    round: InterviewRound;
+  } | null>(null);
 
   const [company, setCompany] = useState("");
   const [title, setTitle] = useState("");
@@ -47,6 +66,9 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
       .catch((err: unknown) =>
         setError(err instanceof Error ? err.message : "Could not load applications."),
       );
+    // One request for every card. Practice is a nice to have here, so a failure stays
+    // quiet rather than covering the tracker in an error.
+    void listInterviewSessions().then(setPractice).catch(() => setPractice([]));
   }, []);
 
   // Typing in a round's notes should not fire a request per keystroke.
@@ -124,8 +146,29 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
     persistOne(appId, { rounds: app.rounds.filter((r) => r.id !== roundId) });
   }
 
-  function handlePlanNext(app: JobApplication) {
-    setPlan({ appId: app.id, plan: buildPrepPlan(app) });
+  /**
+   * Ask for a plan. Refresh is true only when one already exists, so pressing this on a
+   * card that has never been planned cannot quietly pay for the same plan twice.
+   */
+  async function handlePlanNext(app: JobApplication) {
+    const refresh = Boolean(app.prepPlan);
+    setPlanning(app.id);
+    setPlanError(null);
+    try {
+      const next = await generatePrepPlan(app.id, refresh);
+      const at = new Date().toISOString();
+      setApps((current) =>
+        current.map((a) => (a.id === app.id ? { ...a, prepPlan: next, prepPlanAt: at } : a)),
+      );
+      setPlan({ appId: app.id, plan: next });
+    } catch (err) {
+      setPlanError({
+        appId: app.id,
+        message: err instanceof Error ? err.message : "Could not plan the next round.",
+      });
+    } finally {
+      setPlanning(null);
+    }
   }
 
   async function saveNow(id: string) {
@@ -244,6 +287,7 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
             const open = expandedId === app.id;
             const asked = collectAskedQuestions(app);
             const showPlan = plan?.appId === app.id ? plan.plan : null;
+            const practised = practiceForApplication(practice, app.id);
 
             return (
               <div key={app.id} className="figma-card min-w-0">
@@ -273,6 +317,12 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
                         <Mono className="text-[10px] text-muted-foreground">
                           {app.rounds.length} round{app.rounds.length === 1 ? "" : "s"}
                         </Mono>
+                        {practised && (
+                          <Mono className="text-[10px] text-primary">
+                            Practised {practised.scoredCount} of {practised.questionCount}
+                            {practised.averageScore === null ? "" : ` · avg ${practised.averageScore}`}
+                          </Mono>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -280,12 +330,11 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => setPage("interview")}
-                      className="flex items-center gap-1.5 text-[11px] text-primary hover:text-primary/80 px-2 py-1.5"
+                      onClick={() => onPrepareInterview(app.id)}
+                      className="flex items-center justify-center bg-primary text-primary-foreground px-3.5 py-2 text-[11px] rounded-lg font-semibold hover:bg-primary/90 transition-colors"
                       style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
                     >
-                      <Mic size={13} />
-                      PREPARE INTERVIEW
+                      {practised ? "Continue prep" : "Prepare interview"}
                     </button>
                     {app.link && (
                       <a
@@ -376,10 +425,9 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
                           </p>
                           <button
                             type="button"
-                            onClick={() => setPage("interview")}
-                            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 text-sm rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+                            onClick={() => onPrepareInterview(app.id)}
+                            className="flex items-center justify-center bg-primary text-primary-foreground px-4 py-2 text-sm rounded-lg font-semibold hover:bg-primary/90 transition-colors"
                           >
-                            <Mic size={14} />
                             Prepare interview
                           </button>
                         </div>
@@ -413,9 +461,11 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
                                   </div>
                                   <button
                                     type="button"
-                                    onClick={() => removeRound(app.id, r.id)}
+                                    onClick={() =>
+                                      setPendingRound({ appId: app.id, company: app.company, round: r })
+                                    }
                                     className="text-muted-foreground hover:text-destructive"
-                                    aria-label="Remove round"
+                                    aria-label={`Delete round ${r.roundNumber}`}
                                   >
                                     <Trash2 size={13} />
                                   </button>
@@ -483,20 +533,51 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
                         >
                           {saveState[app.id] === "saving" ? "Saving…" : saveState[app.id] === "saved" ? "Saved" : "Save"}
                         </button>
+                        {app.prepPlan && !showPlan && (
+                          <button
+                            type="button"
+                            onClick={() => setPlan({ appId: app.id, plan: app.prepPlan! })}
+                            className="flex items-center gap-2 border border-border bg-card text-foreground px-5 py-2.5 text-sm rounded-lg hover:bg-muted transition-colors"
+                            style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
+                          >
+                            Show plan
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => handlePlanNext(app)}
-                          className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-sm rounded-lg hover:bg-primary/90 transition-colors"
+                          onClick={() => void handlePlanNext(app)}
+                          disabled={planning === app.id}
+                          className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-sm rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-60"
                           style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
                         >
                           <Sparkles size={14} />
-                          Plan next
+                          {planning === app.id
+                            ? "Reading your notes…"
+                            : app.prepPlan
+                              ? "Update plan"
+                              : "Plan next"}
                         </button>
                       </div>
                     </div>
 
+                    {planError?.appId === app.id && (
+                      <p className="text-sm" style={{ color: "#dc2626" }}>
+                        {planError.message}
+                      </p>
+                    )}
+
                     {showPlan && (
                       <div className="border border-primary/20 bg-card p-5 space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Mono className="text-[10px] text-muted-foreground tracking-widest">
+                            {app.prepPlanAt
+                              ? `WRITTEN ${new Date(app.prepPlanAt).toLocaleDateString()}`
+                              : "NEXT ROUND PLAN"}
+                          </Mono>
+                          <Mono className="text-[10px] text-muted-foreground">
+                            Add a round, then update the plan
+                          </Mono>
+                        </div>
                         <div>
                           <Mono className="text-[10px] text-primary tracking-widest block mb-2">
                             ENCOURAGEMENT
@@ -549,6 +630,19 @@ export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
             );
           })}
         </div>
+      )}
+      {pendingRound && (
+        <ConfirmDialog
+          eyebrow="DELETE ROUND"
+          title={`Round ${pendingRound.round.roundNumber} at ${pendingRound.company}`}
+          body="The notes on who you talked with, what they asked, and how it went will be removed. Practice for this job stays."
+          confirmLabel="Delete"
+          onConfirm={() => {
+            removeRound(pendingRound.appId, pendingRound.round.id);
+            setPendingRound(null);
+          }}
+          onCancel={() => setPendingRound(null)}
+        />
       )}
     </PageShell>
   );

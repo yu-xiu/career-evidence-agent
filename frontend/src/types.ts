@@ -44,6 +44,9 @@ export type JobApplication = {
   /** Optional posting URL */
   link: string;
   rounds: InterviewRound[];
+  /** Written by the server when the user asks for a plan. Null until then. */
+  prepPlan?: PrepPlan | null;
+  prepPlanAt?: string | null;
 };
 
 export type PrepPlan = {
@@ -167,4 +170,41 @@ export type InterviewFeedback = {
   strengths: string[];
   improve: string[];
   suggestedAnswer: string;
+};
+
+/** What the person said for one question, and what it scored. */
+export type InterviewAnswer = {
+  answer: string;
+  followupAnswer: string;
+  feedback: InterviewFeedback | null;
+};
+
+/**
+ * One saved practice run.
+ *
+ * `results` is keyed by question id rather than by position, so generating a new bank
+ * cannot overwrite a score the person already paid for.
+ */
+export type InterviewSession = {
+  id: string;
+  label: string;
+  /** The Applied row this run prepares for. Null when practice started on its own. */
+  applicationId: string | null;
+  jdText: string;
+  questions: InterviewQuestion[];
+  results: Record<string, InterviewAnswer>;
+  /** The question they stopped on. Resume opens here. */
+  queueIndex: number;
+  updatedAt: string;
+};
+
+/** List row. The full bank stays behind a second request. */
+export type InterviewSessionSummary = {
+  id: string;
+  label: string;
+  applicationId: string | null;
+  questionCount: number;
+  scoredCount: number;
+  averageScore: number | null;
+  updatedAt: string;
 };
