@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     stripe_price_beta_quarterly: str = ""
     stripe_success_url: str = "http://localhost:5173/?billing=success"
     stripe_cancel_url: str = "http://localhost:5173/?billing=cancel"
+    stripe_portal_return_url: str = "http://localhost:5173/"
     # Requirements scoring below this are sent to the user as a follow-up question.
     confidence_threshold: float = 0.6
     retrieval_top_k: int = 6

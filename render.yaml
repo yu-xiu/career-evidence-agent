@@ -2,6 +2,7 @@ services:
   - type: web
     name: daresume-api
     runtime: python
+    pythonVersion: "3.12.8"
     rootDir: backend
     plan: starter # free instances sleep and would cold-start a customer's first request
     buildCommand: pip install -r requirements.txt
@@ -18,23 +19,21 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      # Production origin of the Vercel frontend. Comma-separated if you keep localhost too.
       - key: ALLOWED_ORIGINS
         sync: false
-
-  - type: web
-    name: daresume-web
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_SUPABASE_URL
+      # Live mode values. The signing secret comes from the dashboard endpoint, not the CLI.
+      - key: STRIPE_SECRET_KEY
         sync: false
-      - key: VITE_SUPABASE_ANON_KEY
+      - key: STRIPE_WEBHOOK_SECRET
         sync: false
-      - key: VITE_API_URL
+      - key: STRIPE_PRICE_BETA_MONTHLY
         sync: false
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+      - key: STRIPE_PRICE_BETA_QUARTERLY
+        sync: false
+      - key: STRIPE_SUCCESS_URL
+        sync: false
+      - key: STRIPE_CANCEL_URL
+        sync: false
+      - key: STRIPE_PORTAL_RETURN_URL
+        sync: false

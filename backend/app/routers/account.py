@@ -1,17 +1,25 @@
-"""Signup bookkeeping.
+"""Signup bookkeeping and the signed-in account.
 
 Supabase creates an `auth.users` row on the first OAuth login no matter which
 button was clicked, so the Auth table cannot tell "signed up" from "just tried to
-sign in". A row in `profiles` is our own record of a real signup, and these two
-endpoints are the only things that write it.
+sign in". A row in `profiles` is our own record of a real signup, and register
+and signin are the only paths that write it.
+
+`GET /account` and `DELETE /account` are for the profile page. Delete removes the
+Auth user. Cascades drop the person's rows.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from supabase import Client
 
 from ..auth import CurrentUser, get_current_user
-from ..db import service_client
+from ..db import service_client, user_client
+from ..schemas import AccountOut, AccountUsage
+from ..services import entitlements
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/account", tags=["account"])
 
 # Tables that would make an account worth keeping even without a profile row.
@@ -64,3 +72,46 @@ def _discard_orphan(admin: Client, user_id: str) -> None:
         if rows.data:
             return
     admin.auth.admin.delete_user(user_id)
+
+
+@router.get("", response_model=AccountOut)
+async def get_account(
+    user: CurrentUser = Depends(get_current_user),
+    db: Client = Depends(user_client),
+) -> AccountOut:
+    profile = (
+        db.table("profiles").select("display_name, created_at").eq("id", user.id).limit(1).execute()
+    )
+    row = profile.data[0] if profile.data else {}
+    name = row.get("display_name") or (user.email.split("@")[0] if user.email else "You")
+
+    plan = entitlements.plan_for(db, user.id)
+    used = entitlements.count(db, user.id, "analysis", plan.period_start)
+
+    return AccountOut(
+        email=user.email,
+        name=name,
+        createdAt=row.get("created_at"),
+        planId=plan.id,
+        planName=plan.name,
+        usage=AccountUsage(
+            analysesUsed=used,
+            analysesLimit=plan.analyses_limit,
+            periodStart=plan.period_start.isoformat(),
+        ),
+    )
+
+
+@router.delete("")
+async def delete_account(user: CurrentUser = Depends(get_current_user)) -> Response:
+    """Remove the Auth user. Postgres cascades the rest of their rows."""
+    admin = service_client()
+    try:
+        admin.auth.admin.delete_user(user.id)
+    except Exception as exc:
+        log.exception("delete account failed user=%s", user.id)
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Could not delete this account. Try again.",
+        ) from exc
+    return Response(status_code=204)
