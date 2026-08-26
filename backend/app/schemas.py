@@ -20,8 +20,9 @@ class MemoryEntryIn(BaseModel):
 
 
 class MemoryEntryPatch(BaseModel):
-    title: str | None = Field(default=None, max_length=200)
-    body: str | None = Field(default=None, max_length=8000)
+    kind: MemoryKind | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    body: str | None = Field(default=None, min_length=1, max_length=8000)
     metadata: dict[str, Any] | None = None
 
 
@@ -57,7 +58,7 @@ class DuplicateResolve(BaseModel):
 
 
 class EvidenceRow(BaseModel):
-    """One requirement judged against the resume. No My Work here, by design: see graph.py."""
+    """One requirement judged against the resume. No Experience here, by design: see graph.py."""
 
     status: EvidenceStatus
     requirement: str
@@ -76,7 +77,7 @@ class WorkspaceMatch(BaseModel):
 
 
 class GapSuggestion(BaseModel):
-    """What the evidence agent found in My Work for one unproven requirement."""
+    """What the evidence agent found in Experience for one unproven requirement."""
 
     requirement: str
     status: EvidenceStatus
@@ -235,3 +236,26 @@ class CheckoutIn(BaseModel):
 class CheckoutOut(BaseModel):
     url: str
     planId: Literal["beta_monthly", "beta_quarterly"]
+
+
+class PortalOut(BaseModel):
+    url: str
+
+
+# ------------------------------------------------------------------- account
+
+
+class AccountUsage(BaseModel):
+    analysesUsed: int
+    analysesLimit: int | None
+    """Null means no quota, which is what a staff account has."""
+    periodStart: str
+
+
+class AccountOut(BaseModel):
+    email: str
+    name: str
+    createdAt: str | None = None
+    planId: Literal["free", "beta_monthly", "beta_quarterly", "staff"]
+    planName: str
+    usage: AccountUsage

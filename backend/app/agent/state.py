@@ -6,23 +6,53 @@ from pydantic import BaseModel, Field
 # ------------------------------------------------- structured model outputs
 
 
+LABEL_RULE = (
+    "A noun phrase of at most 4 words, title case, naming the thing itself. No verbs, no "
+    'sentence, no trailing punctuation. "RAG pipelines", "Team leadership", "SQL querying". '
+    "This is the scannable line in the UI, and the full text sits behind it."
+)
+
+
 class Requirement(BaseModel):
+    label: str = Field(description=f"Short name for this requirement. {LABEL_RULE}")
     text: str = Field(description="One concrete requirement from the job description")
     category: str = Field(description="Short bucket, e.g. Product Strategy, Data, Leadership")
     weight: Literal["core", "nice-to-have"] = "core"
 
 
 class RequirementList(BaseModel):
-    role: str
+    """What the extract step reads out of a job description.
+
+    No role title here: the user types that on the form now. Plenty of pasted JDs never
+    state the title in the body, so asking the model for it produced a blank that the UI
+    then had to render as the placeholder "Role".
+    """
+
     company: str
     requirements: list[Requirement]
 
 
+IMPACT_RULE = (
+    "The strongest measured outcome, quoted from the resume: what changed because of this "
+    "work, such as a rate, a delta, money, or time saved. Size alone is not an outcome, so "
+    '"a 2,240-record dataset" or "used by 40 people" does not count. Empty if the resume '
+    "states no outcome. Never estimate one."
+)
+
+
 class ResumeProject(BaseModel):
-    title: str = Field(description="Project name exactly as on the resume")
+    """An entry from a Projects section. Never one synthesised out of a role's bullets.
+
+    Titles used to be composed by the model when a resume had no Projects section. Writing
+    is not repeatable, so the same work came back named differently on every run and no
+    amount of string matching could recognise it, while its bullets sat in the role entry
+    as well. Projects are transcribed now, or not created.
+    """
+
+    title: str = Field(description="Project name exactly as printed on the resume")
     role: str = Field(default="", description="Role on the project, if stated")
     year: str = Field(default="", description="Year or date range if stated")
-    impact: str = Field(default="", description="Impact line if stated; otherwise empty")
+    impact: str = Field(default="", description=IMPACT_RULE)
     body: str = Field(
         description="Near-verbatim bullets / description from the resume. One bullet per line. Do not rewrite."
     )
@@ -33,6 +63,7 @@ class ResumeExperience(BaseModel):
     title: str = Field(description="Company name exactly as on the resume")
     role: str = Field(default="", description="Job title")
     period: str = Field(default="", description="Date range if stated")
+    impact: str = Field(default="", description=IMPACT_RULE)
     body: str = Field(
         description="Near-verbatim highlight bullets from the resume. One bullet per line. Do not rewrite."
     )
@@ -43,24 +74,87 @@ class ResumeIngest(BaseModel):
     experience: list[ResumeExperience] = Field(default_factory=list)
 
 
-class BestPick(BaseModel):
-    kind: Literal["project", "experience"]
-    name: str
-    why: str
-    howToUse: str
-
-
 class Evaluation(BaseModel):
+    """One requirement judged against the resume alone.
+
+    Experience deliberately plays no part here. The score answers "how does this resume read
+    against this job", so pulling in evidence the employer will never see would inflate it,
+    and it also made the score move whenever Experience changed.
+    """
+
     status: Literal["match", "partial", "gap"]
     confidence: float = Field(ge=0, le=1)
+    evidenceLabel: str = Field(
+        description=(
+            "Short name for the thing in the resume that carries this requirement, usually a "
+            f"project, role, or employer. {LABEL_RULE} Empty string when the resume shows nothing."
+        )
+    )
     resumeEvidence: str = Field(description="What the resume itself shows. Say so plainly if nothing.")
-    memoryEvidence: str = Field(description="What Career Memory adds beyond the resume.")
-    bestPick: BestPick | None = None
 
 
-class FollowupQuestion(BaseModel):
-    context: str = Field(description="What was found and what is still missing")
-    question: str = Field(description="One direct yes/no question to the candidate")
+class WorkspaceMatch(BaseModel):
+    kind: Literal["project", "experience"]
+    name: str = Field(description="Title of the Experience entry, exactly as stored")
+    why: str = Field(description="One sentence on what makes this the closest thing they have")
+
+
+class GapSuggestion(BaseModel):
+    """The evidence agent's read on one uncovered requirement."""
+
+    closest: WorkspaceMatch | None = Field(
+        default=None,
+        description="The nearest entry in Experience, or null when nothing in it is relevant.",
+    )
+    assessment: str = Field(
+        description="One or two sentences: what Experience already covers here and what it does not."
+    )
+    actions: list[str] = Field(
+        default_factory=list,
+        description=(
+            "At most 3 concrete steps that would turn the closest entry into real proof of this "
+            "requirement, each a single imperative sentence. Empty when Experience has nothing to "
+            "build on."
+        ),
+    )
+
+
+class BulletRewrite(BaseModel):
+    """One resume line, said better against one requirement.
+
+    `before` is load bearing rather than decorative. It is checked against the stored
+    resume, and a rewrite whose source line cannot be found there is discarded, so the
+    model cannot improve a sentence the candidate never wrote. See services/rewrite.py.
+    """
+
+    requirement: str = Field(description="The requirement this line is being sharpened for")
+    # Short scannable name from extract, e.g. "LLM API experience". Empty when the model
+    # did not copy it; the API fills it from evidence_matches when it can.
+    requirementLabel: str = Field(
+        default="",
+        description="Short name for this requirement, at most 4 words. Copy from the input list.",
+    )
+    before: str = Field(
+        description=(
+            "One line copied from the resume, character for character, with no cleanup. "
+            "This is what the rewrite replaces."
+        )
+    )
+    after: str = Field(description="The same line, rewritten. Same facts, better said.")
+    why: str = Field(
+        description="One sentence naming what the job asked for that the original did not say."
+    )
+    needsInput: list[str] = Field(
+        default_factory=list,
+        description=(
+            "What each square bracket placeholder in `after` is asking the candidate for, e.g. "
+            '"team size". Empty when the rewrite needed nothing they had not already written.'
+        ),
+    )
+
+
+class RewriteSet(BaseModel):
+    rewrites: list[BulletRewrite] = Field(default_factory=list)
 
 
 class GapItem(BaseModel):
@@ -82,21 +176,14 @@ class Verdict(BaseModel):
 
 class EvidenceItem(TypedDict):
     requirement: str
+    """Short scannable name for the requirement. Empty on rows stored before labels existed."""
+    requirementLabel: str
     category: str
     status: str
     confidence: float
+    """Short name for what carries it, e.g. a project. Empty when the resume shows nothing."""
+    evidenceLabel: str
     resumeEvidence: str
-    memoryEvidence: str
-    bestPick: dict[str, Any] | None
-
-
-class FollowupItem(TypedDict):
-    requirement: str
-    initialStatus: str
-    resumeSummary: str
-    memorySummary: str
-    context: str
-    question: str
 
 
 class TraceEvent(TypedDict):
@@ -121,12 +208,13 @@ class AgentState(TypedDict, total=False):
     token: str
     jd_text: str
     resume_text: str
+    """When True (the default), phone, email, and street address are stripped before the model sees the text."""
+    privacy_mode: bool
 
     role: str
     company: str
     requirements: list[dict[str, Any]]
     evidence: list[EvidenceItem]
-    followups: list[FollowupItem]
     gaps: list[dict[str, Any]]
     categories: list[dict[str, Any]]
     summary: str

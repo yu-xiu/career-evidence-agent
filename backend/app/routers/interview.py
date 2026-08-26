@@ -13,6 +13,7 @@ from ..schemas import (
     InterviewGenerateRequest,
     InterviewQuestion,
 )
+from ..services import entitlements
 from ..services import memory as memory_service
 from ..services.llm import structured
 from ..services.redaction import redact
@@ -39,15 +40,17 @@ async def generate(
     user: CurrentUser = Depends(get_current_user),
 ) -> list[InterviewQuestion]:
     chunks = await memory_service.search(db, user.id, payload.jdText, limit=10)
-    memory_text = "\n".join(f"- {c['content']}" for c in chunks) or "No Career Memory yet."
+    memory_text = "\n".join(f"- {c['content']}" for c in chunks) or "Experience is empty."
 
     result = await structured(
         prompts.INTERVIEW_GENERATE_SYSTEM,
         f"Write exactly {payload.count} questions.\n\n"
-        f"JOB DESCRIPTION:\n{redact(payload.jdText)}\n\nCAREER MEMORY:\n{memory_text}",
+        f"JOB DESCRIPTION:\n{redact(payload.jdText)}\n\nEXPERIENCE:\n{memory_text}",
         _GeneratedList,
-        temperature=0.5,
+        label="interview_generate",
     )
+
+    entitlements.record(user.id, "interview_set")
 
     return [
         InterviewQuestion(
@@ -66,12 +69,14 @@ async def generate(
 @router.post("/evaluate", response_model=InterviewFeedback)
 async def evaluate(
     payload: InterviewEvaluateRequest,
-    _: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(get_current_user),
 ) -> InterviewFeedback:
     followup = f"\n\nFOLLOW-UP ANSWER:\n{payload.followupAnswer}" if payload.followupAnswer else ""
-    return await structured(
+    feedback = await structured(
         prompts.INTERVIEW_EVALUATE_SYSTEM,
         f"QUESTION:\n{payload.question}\n\nANSWER:\n{redact(payload.answer)}{followup}",
         InterviewFeedback,
-        temperature=0.3,
+        label="interview_evaluate",
     )
+    entitlements.record(user.id, "interview_score")
+    return feedback

@@ -1,4 +1,4 @@
-"""Career Memory: chunking, embedding, and retrieval."""
+"""Experience store: chunking, embedding, and retrieval."""
 
 from typing import Any
 
@@ -43,7 +43,7 @@ async def reindex_entry(db: Client, user_id: str, entry: dict[str, Any]) -> None
 
     text = entry_text(entry["kind"], entry["title"], entry["body"], entry.get("metadata") or {})
     pieces = chunk(text)
-    vectors = await embed(pieces)
+    vectors = await embed(pieces, label="embed_index")
 
     db.table("memory_chunks").insert(
         [
@@ -72,7 +72,7 @@ def normalize_title(title: str) -> str:
 async def search(db: Client, user_id: str, query: str, limit: int | None = None) -> list[dict[str, Any]]:
     """Top-k memory chunks for a query, always scoped to one user."""
     settings = get_settings()
-    vectors = await embed([query])
+    vectors = await embed([query], label="embed_search")
     if not vectors:
         return []
 
