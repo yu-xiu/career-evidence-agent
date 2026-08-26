@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -11,9 +11,8 @@ export class ApiError extends Error {
   }
 }
 
-async function authHeader(): Promise<Record<string, string>> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
+async function authHeader(accessToken?: string): Promise<Record<string, string>> {
+  const token = accessToken ?? (await supabase.auth.getSession()).data.session?.access_token;
   if (!token) throw new ApiError("Sign in to continue.", 401);
   return { Authorization: `Bearer ${token}` };
 }
@@ -37,10 +36,11 @@ export async function apiSend<T>(
   method: "POST" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
+  accessToken?: string,
 ): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
-    headers: { ...(await authHeader()), "Content-Type": "application/json" },
+    headers: { ...(await authHeader(accessToken)), "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return unwrap<T>(res);

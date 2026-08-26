@@ -26,8 +26,13 @@ function toUser(session: Session | null): AuthUser | null {
 }
 
 /** Records the signup in our own `profiles` table. Idempotent. */
-export async function registerProfile(): Promise<void> {
-  await apiSend<{ status: string }>("POST", "/account/register");
+export async function registerProfile(accessToken: string): Promise<void> {
+  await apiSend<{ status: string }>("POST", "/account/register", undefined, accessToken);
+}
+
+function isOAuthSession(session: Session): boolean {
+  const provider = String(session.user.app_metadata?.provider ?? "email");
+  return provider !== "email";
 }
 
 export function stashOAuthIntent(intent: OAuthIntent) {
@@ -81,34 +86,39 @@ export function startAuthWatcher(handlers: {
     }
 
     const intent = consumeOAuthIntent();
-    if (!intent) {
+    // A leftover Google/GitHub click can leave intent in sessionStorage. Email
+    // sign in must not go through that check, or getSession/signOut inside this
+    // callback deadlocks and the modal stays on "Please wait".
+    if (!intent || !isOAuthSession(session)) {
       handlers.onUser(toUser(session));
       return;
     }
 
     // Hold the user back until the backend has ruled on this session. Supabase
-    // warns against calling its API inside this callback, so defer the work.
+    // holds a lock for the whole callback, so auth API calls and getSession
+    // must wait until the next tick. Use the token already on `session`.
     verifying = userId;
     handlers.onUser(null);
-    void (async () => {
-      try {
-        await apiSend<{ status: string }>(
-          "POST",
-          intent === "signup" ? "/account/register" : "/account/signin",
-        );
-        verifying = null;
-        handlers.onUser(toUser(session));
-      } catch (err) {
-        rejectedUsers.add(userId);
-        verifying = null;
-        await supabase.auth.signOut();
-        handlers.onRejected(
-          err instanceof Error && err.message
-            ? err.message
-            : "Could not complete sign in.",
-        );
-      }
-    })();
+    const accessToken = session.access_token;
+    const path = intent === "signup" ? "/account/register" : "/account/signin";
+    window.setTimeout(() => {
+      void (async () => {
+        try {
+          await apiSend<{ status: string }>("POST", path, undefined, accessToken);
+          verifying = null;
+          handlers.onUser(toUser(session));
+        } catch (err) {
+          rejectedUsers.add(userId);
+          verifying = null;
+          await supabase.auth.signOut();
+          handlers.onRejected(
+            err instanceof Error && err.message
+              ? err.message
+              : "Could not complete sign in.",
+          );
+        }
+      })();
+    }, 0);
   });
 
   return () => data.subscription.unsubscribe();
@@ -125,10 +135,12 @@ export async function signInWithEmail(email: string, password: string): Promise<
   });
   if (error) throw new Error(error.message);
   const user = toUser(data.session);
-  if (!user) throw new Error("Sign in failed.");
+  if (!user || !data.session) throw new Error("Sign in failed.");
   // A password sign in already proves the account exists, so this only backfills
-  // a missing profile row and must not block the user if it fails.
-  await registerProfile().catch(() => {});
+  // a missing profile row and must not block the modal if the request is slow.
+  // Pass the token from this call: getSession() right after signInWithPassword
+  // can wait forever on the same auth lock.
+  void registerProfile(data.session.access_token).catch(() => {});
   return user;
 }
 
@@ -171,8 +183,8 @@ export async function startSignup(
 
   // With email confirmation off, Supabase signs the user in right away.
   const user = toUser(data.session);
-  if (!user) return { needsVerification: true, email: trimmed };
-  await registerProfile();
+  if (!user || !data.session) return { needsVerification: true, email: trimmed };
+  await registerProfile(data.session.access_token);
   return { needsVerification: false, user };
 }
 
@@ -184,8 +196,8 @@ export async function verifySignupCode(email: string, code: string): Promise<Aut
   });
   if (error) throw new Error(error.message);
   const user = toUser(data.session);
-  if (!user) throw new Error("Verification failed.");
-  await registerProfile();
+  if (!user || !data.session) throw new Error("Verification failed.");
+  await registerProfile(data.session.access_token);
   return user;
 }
 
