@@ -1,27 +1,57 @@
 import { useEffect, useRef, useState } from "react";
-import { Brain, Briefcase, CheckCircle2, FileText, RotateCcw, Upload } from "lucide-react";
+import { ArrowLeft, Brain, Briefcase, CheckCircle2, FileText, RotateCcw, Shield, Upload } from "lucide-react";
 import { AgentWorkflowView } from "../components/AgentWorkflowView";
+import { AnalysisHistory } from "../components/AnalysisHistory";
 import { AnalysisResultsView } from "../components/AnalysisResultsView";
 import { PageShell } from "../components/PageShell";
 import { Display, Mono } from "../components/Typography";
-import { AGENT_STAGES, SAMPLE_JD, STAGE_DELAYS } from "../data/sample";
-import { extractResumeText, runAnalysis } from "../lib/analysis";
+import { AGENT_STAGES, SAMPLE_JD, SAMPLE_JOB_TITLE, STAGE_DELAYS } from "../data/sample";
+import {
+  extractResumeText,
+  getAnalysis,
+  matchAnalysis,
+  runAnalysis,
+  type AnalysisSummary,
+} from "../lib/analysis";
+import { titleCaseRole } from "../lib/text";
 import type { AnalysisResult, Page } from "../types";
 
-type Phase = "input" | "running" | "results";
+type Phase = "input" | "running" | "opening" | "results";
 
 const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
 
-export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
-  const [phase, setPhase] = useState<Phase>("input");
+type AnalysisPageProps = {
+  setPage: (p: Page) => void;
+  analysisId?: string;
+  onOpenResult: (id: string) => void;
+  onCloseResult: (mode?: "back" | "replace") => void;
+};
+
+export function AnalysisPage({
+  setPage,
+  analysisId,
+  onOpenResult,
+  onCloseResult,
+}: AnalysisPageProps) {
+  const [phase, setPhase] = useState<Phase>(analysisId ? "opening" : "input");
   const [resumeText, setResumeText] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [jdText, setJdText] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [agentStage, setAgentStage] = useState(-1);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState<AnalysisSummary | null>(null);
+  const [checking, setChecking] = useState(false);
+  // Default on. Analysis does not need a phone number or street address, and leaving them
+  // in the prompt is the one privacy leak a toggle can actually prevent.
+  const [privacyMode, setPrivacyMode] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const resultIdRef = useRef<string | undefined>(undefined);
+  const onCloseResultRef = useRef(onCloseResult);
+  resultIdRef.current = result?.id;
+  onCloseResultRef.current = onCloseResult;
 
   // The stepper walks forward on its own; the run finishes when the API answers,
   // so the last stage holds until the real result lands.
@@ -44,23 +74,87 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
     return () => clearTimeout(timeoutId);
   }, [phase]);
 
+  // URL owns which result is open. Back clears analysisId and this returns to the form.
+  useEffect(() => {
+    if (!analysisId) {
+      setPhase((current) => (current === "results" || current === "opening" ? "input" : current));
+      return;
+    }
+    if (resultIdRef.current === analysisId) {
+      setPhase("results");
+      return;
+    }
+    let cancelled = false;
+    setError(null);
+    setDuplicate(null);
+    setPhase("opening");
+    void getAnalysis(analysisId)
+      .then((next) => {
+        if (cancelled) return;
+        setResult(next);
+        setPhase("results");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Could not open that analysis.");
+        setPhase("input");
+        onCloseResultRef.current("replace");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisId]);
+
+  const input = () => ({
+    resumeText,
+    // Capitalised before it leaves the form, so the stored title is the one shown. It also
+    // steadies the cache: "senior pm" and "Senior PM" normalise to one fingerprint.
+    jobTitle: titleCaseRole(jobTitle),
+    jdText,
+    resumeLabel: fileName || "pasted resume",
+    privacyMode,
+  });
+
+  /** Re-running identical inputs costs money and, because the models sample, returns a
+   *  slightly different score. So offer the saved result first and let the user pick. */
+  const requestAnalysis = async () => {
+    setError(null);
+    setChecking(true);
+    try {
+      const existing = await matchAnalysis(input());
+      if (existing) {
+        setDuplicate(existing);
+        return;
+      }
+    } catch {
+      // A failed lookup should never block a real analysis.
+    } finally {
+      setChecking(false);
+    }
+    await startAnalysis();
+  };
+
   const startAnalysis = async () => {
     setError(null);
+    setDuplicate(null);
     setAgentStage(-1);
     setPhase("running");
     try {
-      const next = await runAnalysis({
-        resumeText,
-        jdText,
-        resumeLabel: fileName || "pasted resume",
-      });
+      const next = await runAnalysis(input());
       setAgentStage(AGENT_STAGES.length - 1);
       setResult(next);
       setPhase("results");
+      onOpenResult(next.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Analysis failed.");
       setPhase("input");
     }
+  };
+
+  const openPast = (id: string) => {
+    setError(null);
+    setDuplicate(null);
+    onOpenResult(id);
   };
 
   const acceptFile = async (file: File) => {
@@ -82,13 +176,24 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
     if (file) void acceptFile(file);
   };
 
-  const canAnalyze = resumeText.trim().length > 40 && jdText.trim().length > 40;
+  const missing = [
+    resumeText.trim().length > 40 ? null : "your resume",
+    jobTitle.trim().length > 1 ? null : "the job title",
+    jdText.trim().length > 40 ? null : "the job description",
+  ].filter(Boolean);
+  const canAnalyze = missing.length === 0;
 
   const reset = () => {
-    setPhase("input");
-    setAgentStage(-1);
-    setResult(null);
+    onCloseResult();
   };
+
+  if (phase === "opening") {
+    return (
+      <PageShell>
+        <Mono className="text-[11px] text-muted-foreground">Loading analysis…</Mono>
+      </PageShell>
+    );
+  }
 
   if (phase === "running") {
     return (
@@ -103,7 +208,7 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
           className="bg-card rounded-xl border border-border p-4 sm:p-8 min-w-0"
           style={{ boxShadow: "0 2px 12px rgba(26,31,54,0.06)" }}
         >
-          <AgentWorkflowView stage={agentStage} />
+          <AgentWorkflowView stage={agentStage} subtitle={titleCaseRole(jobTitle) || undefined} />
         </div>
       </PageShell>
     );
@@ -112,17 +217,25 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
   if (phase === "results" && result) {
     return (
       <PageShell>
-        <div className="flex justify-end mb-4">
+        <div className="flex items-center justify-between gap-3 mb-6 min-w-0">
           <button
             type="button"
             onClick={reset}
-            className="flex items-center gap-1.5 text-[11px] border border-border bg-card px-3 py-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-            style={{ fontFamily: "var(--font-mono)" }}
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors min-w-0"
           >
-            <RotateCcw size={11} /> NEW ANALYSIS
+            <ArrowLeft size={16} className="shrink-0" />
+            <span>Back</span>
+          </button>
+          <button
+            type="button"
+            onClick={reset}
+            className="flex items-center gap-2 text-[11px] bg-primary text-primary-foreground px-4 py-2 rounded-lg font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all shrink-0"
+            style={{ fontFamily: "var(--font-mono)", boxShadow: "0 2px 12px rgba(79,110,158,0.25)" }}
+          >
+            <RotateCcw size={12} /> NEW ANALYSIS
           </button>
         </div>
-        <AnalysisResultsView data={result} onChange={setResult} setPage={setPage} />
+        <AnalysisResultsView data={result} setPage={setPage} />
       </PageShell>
     );
   }
@@ -138,6 +251,8 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
           Map your resume against a job description in under 10 seconds.
         </p>
       </div>
+
+      <AnalysisHistory onOpen={openPast} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
         <div className="bg-card rounded-xl border border-border p-5 sm:p-7 min-w-0" style={{ boxShadow: CARD_SHADOW }}>
@@ -223,6 +338,53 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
               style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}
             />
           </div>
+
+          <div className="mt-4 pt-4 border-t border-border/60 space-y-3">
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Your resume is private. We do not sell your data or use it to train shared models.
+            </p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Personal identifiers (phone, email, address) are removed before analysis.
+            </p>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={privacyMode}
+              onClick={() => setPrivacyMode((v) => !v)}
+              className={`w-full flex items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors ${
+                privacyMode
+                  ? "border-primary/30 bg-primary/5"
+                  : "border-border bg-muted/30 hover:bg-muted/50"
+              }`}
+            >
+              <span
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  privacyMode ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
+                }`}
+              >
+                <Shield size={15} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-foreground font-medium">Privacy mode</span>
+                {privacyMode && (
+                  <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">
+                    Personal identifiers are removed before AI analysis.
+                  </span>
+                )}
+              </span>
+              <span
+                className={`relative w-10 h-5 rounded-full shrink-0 transition-colors ${
+                  privacyMode ? "bg-primary" : "bg-muted-foreground/30"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${
+                    privacyMode ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="bg-card rounded-xl border border-border p-5 sm:p-7 min-w-0" style={{ boxShadow: CARD_SHADOW }}>
@@ -235,17 +397,43 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
               <Mono className="text-[10px] text-muted-foreground">Paste the full JD including requirements</Mono>
             </div>
           </div>
+          <div className="mb-4">
+            <label
+              htmlFor="job-title"
+              className="text-[10px] text-muted-foreground tracking-widest block mb-2"
+              style={{ fontFamily: "var(--font-mono)" }}
+            >
+              JOB TITLE <span className="text-destructive">*</span>
+            </label>
+            <input
+              id="job-title"
+              type="text"
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+              placeholder="e.g. Senior Product Manager, Growth"
+              maxLength={200}
+              className="w-full bg-muted/40 border border-border rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
+            />
+            <Mono className="text-[10px] text-muted-foreground block mt-1.5">
+              Many job descriptions never state the title. This is what the result will call the
+              role.
+            </Mono>
+          </div>
+
           <textarea
             value={jdText}
             onChange={(e) => setJdText(e.target.value)}
             placeholder="Paste the full job description here: requirements, responsibilities, qualifications..."
-            className="w-full h-64 bg-muted/40 border border-border rounded-lg p-3.5 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
+            className="w-full h-56 bg-muted/40 border border-border rounded-lg p-3.5 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
           />
           <div className="mt-2.5 flex items-center justify-between">
             <Mono className="text-[11px] text-muted-foreground">{jdText.length} chars</Mono>
             <button
               type="button"
-              onClick={() => setJdText(SAMPLE_JD)}
+              onClick={() => {
+                setJdText(SAMPLE_JD);
+                if (!jobTitle.trim()) setJobTitle(SAMPLE_JOB_TITLE);
+              }}
               className="text-[11px] text-primary hover:text-primary/80 transition-colors font-medium"
               style={{ fontFamily: "var(--font-mono)" }}
             >
@@ -261,6 +449,46 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
         </p>
       )}
 
+      {duplicate && (
+        <div
+          className="mt-6 bg-card rounded-xl border border-border p-5 min-w-0"
+          style={{ boxShadow: CARD_SHADOW }}
+        >
+          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+            ALREADY ANALYZED
+          </Mono>
+          <p className="text-sm text-foreground leading-relaxed mb-1">
+            You ran this exact resume against this job description on{" "}
+            {new Date(duplicate.analyzedAt).toLocaleDateString(undefined, {
+              month: "long",
+              day: "numeric",
+            })}
+            , and scored {duplicate.overall}%.
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+            The score reads your resume against this job and nothing else, so a fresh run has the
+            same evidence to work from. It may still shift a point or two, because the models do
+            not answer identically every time.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => openPast(duplicate.id)}
+              className="bg-primary text-primary-foreground px-5 py-2 text-sm rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+            >
+              Open saved result
+            </button>
+            <button
+              type="button"
+              onClick={() => void startAnalysis()}
+              className="px-4 py-2 text-sm rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Run again anyway
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-6 border-t border-border min-w-0">
         <div>
           {canAnalyze ? (
@@ -272,23 +500,23 @@ export function AnalysisPage({ setPage }: { setPage: (p: Page) => void }) {
             </div>
           ) : (
             <Mono className="text-[11px] text-muted-foreground">
-              Upload resume and paste job description to continue
+              Still needed: {missing.join(", ")}
             </Mono>
           )}
         </div>
         <button
           type="button"
-          onClick={() => void startAnalysis()}
-          disabled={!canAnalyze}
+          onClick={() => void requestAnalysis()}
+          disabled={!canAnalyze || checking}
           className={`flex items-center gap-2.5 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-            canAnalyze
+            canAnalyze && !checking
               ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
               : "bg-muted text-muted-foreground cursor-not-allowed"
           }`}
-          style={canAnalyze ? { boxShadow: "0 2px 12px rgba(79,110,158,0.25)" } : undefined}
+          style={canAnalyze && !checking ? { boxShadow: "0 2px 12px rgba(79,110,158,0.25)" } : undefined}
         >
           <Brain size={15} />
-          Run analysis
+          {checking ? "Checking…" : "Run analysis"}
         </button>
       </div>
     </PageShell>

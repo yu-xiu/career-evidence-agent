@@ -2,6 +2,7 @@ export type Page =
   | "landing"
   | "features"
   | "pricing"
+  | "account"
   | "analysis"
   | "interview"
   | "memory"
@@ -53,7 +54,7 @@ export type PrepPlan = {
 };
 
 /**
- * One requirement judged against the resume alone. My Work is deliberately absent: the
+ * One requirement judged against the resume alone. Experience is deliberately absent: the
  * score has to describe the document the employer will actually read.
  */
 export type EvidenceRow = {
@@ -70,7 +71,7 @@ export type EvidenceRow = {
 
 export type WorkspaceMatch = {
   kind: "project" | "experience";
-  /** Title of the My Work entry */
+  /** Title of the Experience entry */
   name: string;
   /** What makes this the closest thing they have */
   why: string;
@@ -103,6 +104,22 @@ export type BulletRewrite = {
   why: string;
   /** What each square bracket placeholder in `after` wants, e.g. "team size". */
   needsInput: string[];
+};
+
+/**
+ * What the person has done with the rewrites on screen: what they typed into the blanks,
+ * which lines they kept, and which they passed.
+ *
+ * Keyed by the rewrite's `before` line, which is unique inside one analysis. This lives in
+ * browser state only. Nothing here is saved, so a reload starts the blanks empty.
+ */
+export type RewriteDraft = {
+  /** Answers for one line's blanks, in the order the blanks appear. */
+  fills: Record<string, string[]>;
+  /** The `before` lines the person chose to keep. */
+  kept: string[];
+  /** The `before` lines they passed on. Those stay as originally written. */
+  passed: string[];
 };
 
 export type SkillGap = {

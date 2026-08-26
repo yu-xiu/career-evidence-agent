@@ -1,4 +1,11 @@
-import type { AnalysisResult, EvidenceStatus, GapPriority, Strength } from "../types";
+import type {
+  AnalysisResult,
+  BulletRewrite,
+  EvidenceStatus,
+  GapPriority,
+  GapSuggestion,
+  Strength,
+} from "../types";
 
 export const STRENGTH_CONFIG: Record<
   Strength,
@@ -25,13 +32,15 @@ export const PREVIEW_ROWS: {
 
 export const AGENT_STAGES = [
   "Parsing resume",
-  "Ingesting resume into Career Memory",
   "Extracting job requirements",
-  "Searching career memory",
-  "Evaluating overall skill gaps",
+  "Scoring your resume against each one",
+  "Writing the recommendation",
+  "Filing your resume into Experience",
 ];
 
 export const STAGE_DELAYS = [350, 900, 720, 840, 740];
+
+export const SAMPLE_JOB_TITLE = "Senior Product Manager, Growth & Monetization";
 
 export const SAMPLE_JD = `Senior Product Manager, Growth & Monetization
 Acme Corp · San Francisco, CA (Hybrid)
@@ -55,115 +64,83 @@ Responsibilities:
 • Write crisp PRDs and lead sprint planning`;
 
 export const ANALYSIS: AnalysisResult = {
+  id: "sample",
   role: "Senior PM, Growth",
   company: "Acme Corp",
   overall: 76,
   analyzedAt: "August 19, 2026",
   summary:
-    "Assessed against resume + Career Memory. Leadership and 0→1 delivery are strong in both. Data literacy looks thin on the resume, but Memory shows OKR Dashboard and Onboarding Redesign as better proof. Elevate those. Gaps below are overall capability gaps, not resume-only keyword misses.",
+    "Scored against your resume as written, because that is the only document Acme will read. Leadership and 0→1 delivery come through clearly. Data literacy and experimentation are the weak layer: the resume shows outcomes but never the method behind them.",
   recommendation:
-    "Lead with Synthex Automations (0→1) and OKR Dashboard (data/metrics). Rewrite the resume to surface Memory projects before the technical screen. Close SQL and experimentation with a small showcase project, not invented bullets.",
+    "Lead with Synthex Automations and the +22% ARR launch. Before the technical screen, get SQL and experiment design onto the page, backed by work you actually did rather than new bullets.",
   categories: [
-    { label: "Product Leadership", score: 88, color: "bg-[#4361ee]" },
-    { label: "Communication", score: 84, color: "bg-[#4361ee]" },
-    { label: "Data Literacy", score: 68, color: "bg-chart-3" },
-    { label: "Enterprise Experience", score: 62, color: "bg-chart-3" },
-    { label: "Technical Tools", score: 48, color: "bg-destructive" },
+    { label: "Product Leadership", score: 88, count: 3, color: "bg-[#4361ee]" },
+    { label: "Communication", score: 84, count: 1, color: "bg-[#4361ee]" },
+    { label: "Data Literacy", score: 68, count: 2, color: "bg-chart-3" },
+    { label: "Enterprise Experience", score: 62, count: 2, color: "bg-chart-3" },
+    { label: "Technical Tools", score: 48, count: 1, color: "bg-destructive" },
   ],
   evidence: [
     {
       status: "match" as EvidenceStatus,
+      requirementLabel: "B2B SaaS tenure",
       requirement: "5+ years B2B SaaS product management",
+      evidenceLabel: "Synthex",
       resumeEvidence:
-        '"5 years leading product at Synthex, a B2B workflow tool": tenure and segment match.',
-      memoryEvidence:
-        "Synthex (2021 to Present) + Northwind Analytics (2019 to 2021) cover continuous B2B SaaS ownership.",
-      bestPick: {
-        kind: "experience",
-        name: "Senior Product Manager · Synthex",
-        why: "Most recent, highest-scope B2B SaaS role; aligns with growth/monetization seniority.",
-        howToUse: "Keep as the top resume role; open the summary with Synthex tenure + ARR/churn outcomes.",
-      },
+        '"5 years leading product at Synthex, a B2B workflow tool": tenure and segment both match.',
+      confidence: 0.92,
     },
     {
       status: "match" as EvidenceStatus,
+      requirementLabel: "Cross-functional leadership",
       requirement: "Cross-functional leadership",
-      resumeEvidence: '"Led 12-person pod across eng, design, and data science teams"',
-      memoryEvidence:
-        "Memory confirms the 12-person pod highlight and three major launches hitting OKRs.",
-      bestPick: {
-        kind: "experience",
-        name: "Senior Product Manager · Synthex",
-        why: "Only role with explicit cross-functional pod leadership at the scale this JD expects.",
-        howToUse: "Use as the STAR story for leadership prompts; cite eng / design / data conflict resolution.",
-      },
+      evidenceLabel: "12-person pod",
+      resumeEvidence:
+        '"Led 12-person pod across eng, design, and data science teams" names the scope directly.',
+      confidence: 0.88,
     },
     {
       status: "match" as EvidenceStatus,
+      requirementLabel: "0→1 shipping",
       requirement: "0→1 feature shipping",
-      resumeEvidence: '"Launched Synthex Automations from concept to GA in 7 months, +22% ARR"',
-      memoryEvidence:
-        "Career Memory project Synthex Automations (Product Lead, 2024) is the cleanest 0→1 artifact, tagged 0→1 / B2B / Growth.",
-      bestPick: {
-        kind: "project",
-        name: "Synthex Automations",
-        why: "Strongest 0→1 proof with GA timeline and +22% ARR; maps directly to growth PM shipping.",
-        howToUse: "Make this the first bullet under Synthex; bring the 7-month launch narrative to interviews.",
-      },
-    },
-    {
-      status: "partial" as EvidenceStatus,
-      requirement: "Data literacy / SQL",
+      evidenceLabel: "Synthex Automations",
       resumeEvidence:
-        '"Built OKR dashboards in Looker" implies analytics fluency, but SQL is not named.',
-      memoryEvidence:
-        "OKR Dashboard project shows real-time KPIs and −18% churn. Still no explicit SQL in Memory, so capability is adjacent, not proven.",
-      bestPick: {
-        kind: "project",
-        name: "OKR Dashboard",
-        why: "Best available data story in Memory; closer to self-serve analytics than anything else on the resume.",
-        howToUse:
-          "Promote OKR Dashboard higher on the resume; add one line on query/analysis workflow even if SQL was light.",
-      },
+        '"Launched Synthex Automations from concept to GA in 7 months, +22% ARR": timeline and outcome.',
+      confidence: 0.9,
     },
     {
       status: "partial" as EvidenceStatus,
+      requirementLabel: "Data literacy / SQL",
+      requirement: "Data literacy / SQL",
+      evidenceLabel: "OKR dashboards",
+      resumeEvidence:
+        '"Built OKR dashboards in Looker" implies analytics fluency, but SQL is never named.',
+      confidence: 0.7,
+    },
+    {
+      status: "partial" as EvidenceStatus,
+      requirementLabel: "Enterprise sales",
       requirement: "Enterprise sales experience",
+      evidenceLabel: "Discovery calls",
       resumeEvidence: '"Participated in 4 enterprise discovery calls" is exposure, not ownership.',
-      memoryEvidence:
-        "Synthex reduced enterprise churn 12%→7%; Northwind Analytics owned product to $2M ARR, commercial context beyond discovery calls.",
-      bestPick: {
-        kind: "experience",
-        name: "Product Manager · Northwind Analytics",
-        why: "0→$2M ARR ownership is stronger GTM proof than discovery-call participation alone.",
-        howToUse:
-          "Reframe Northwind as revenue ownership; pair with Synthex enterprise churn work for sales-motion stories.",
-      },
+      confidence: 0.75,
     },
     {
       status: "gap" as EvidenceStatus,
+      requirementLabel: "Figma proficiency",
       requirement: "Figma proficiency",
-      resumeEvidence: "Not evidenced on the resume.",
-      memoryEvidence: 'Memory lists "Figma (basic)" under Tools, weak but not zero.',
-      bestPick: {
-        kind: "project",
-        name: "Onboarding Redesign",
-        why: "UX-heavy project; best place to honestly show light Figma / design collaboration.",
-        howToUse: "Add a collaboration bullet (wireframes reviewed in Figma), but do not claim expert proficiency.",
-      },
+      evidenceLabel: "",
+      resumeEvidence: "Not mentioned anywhere on the resume.",
+      confidence: 0.95,
     },
     {
       status: "gap" as EvidenceStatus,
+      requirementLabel: "A/B testing",
       requirement: "A/B test result interpretation",
-      resumeEvidence: "Metrics outcomes cited, but no experimentation methodology on the resume.",
-      memoryEvidence:
-        "Onboarding Redesign (+34% D7 activation, funnel analysis) is the closest Memory proof, though methodology is still underspecified.",
-      bestPick: {
-        kind: "project",
-        name: "Onboarding Redesign",
-        why: "Only Memory project with funnel + activation outcome that can be rewritten as an experiment story.",
-        howToUse: "Document hypothesis, variants, and guardrails from that redesign before the tech screen.",
-      },
+      evidenceLabel: "",
+      resumeEvidence:
+        "Metrics outcomes are cited, but no experiment, hypothesis, or decision appears.",
+      confidence: 0.8,
     },
   ],
   gaps: [
@@ -171,9 +148,9 @@ export const ANALYSIS: AnalysisResult = {
       priority: "critical" as GapPriority,
       skill: "SQL / data querying",
       impact:
-        "Overall capability (resume + Memory) is analytics-adjacent via Looker/OKR Dashboard, but not self-serve SQL. This team’s bar is querying, and interviewers will probe it.",
+        "The resume reads as analytics-adjacent through Looker, not self-serve SQL. This team's bar is querying, and interviewers will probe it.",
       action:
-        "Complete a short SQL course and add one Memory-backed bullet that names the queries or warehouses you touched on OKR Dashboard.",
+        "Name the queries or warehouses you actually touched on the OKR dashboard work, in one bullet.",
       suggestedProjects: [
         "Growth funnel SQL notebook: recreate D1/D7 activation queries from Onboarding Redesign using a public dataset",
         "Personal analytics dashboard (Metabase/Looker Studio) over a sample SaaS event table, publish the repo",
@@ -183,9 +160,9 @@ export const ANALYSIS: AnalysisResult = {
       priority: "critical" as GapPriority,
       skill: "A/B testing methodology",
       impact:
-        "Memory has activation outcomes but not sample sizing / guardrails. Overall strength is product judgment; experiment design is the weak layer.",
+        "The resume states activation outcomes without sample sizing or guardrails, so product judgment reads strong while experiment design reads absent.",
       action:
-        "Write up the Onboarding Redesign as a full experiment case study (hypothesis, primary metric, guardrails, decision).",
+        "Write up the onboarding redesign as a full experiment case study: hypothesis, primary metric, guardrails, decision.",
       suggestedProjects: [
         "Publish a 1-page experiment teardown of Onboarding Redesign for interview practice",
         "Run a tiny A/B on a personal landing page and document the analysis end-to-end",
@@ -195,9 +172,9 @@ export const ANALYSIS: AnalysisResult = {
       priority: "important" as GapPriority,
       skill: "Enterprise sales motion",
       impact:
-        "Partial on resume; Memory (Northwind ARR + Synthex enterprise churn) is stronger than the resume admits, so amplify, don’t invent.",
+        "Discovery-call attendance is the only signal on the page. Revenue ownership is what this JD screens for.",
       action:
-        'Promote Northwind Analytics revenue ownership and reframe Synthex discovery as GTM collaboration: "Partnered with AE team on enterprise evaluations."',
+        'Promote the Northwind revenue ownership and reframe Synthex discovery as GTM collaboration: "Partnered with AE team on enterprise evaluations."',
       suggestedProjects: [
         "One-pager: enterprise packaging teardown for a fictional B2B tool (tiers + sales objections)",
         "Mock enterprise discovery notes mapped to a PRD, use as interview leave-behind",
@@ -207,73 +184,105 @@ export const ANALYSIS: AnalysisResult = {
       priority: "minor" as GapPriority,
       skill: "Figma",
       impact:
-        "Preferred only. Memory already notes basic Figma, so overall risk is low if you can navigate a file in screen share.",
+        "Preferred only, so the risk is low as long as you can navigate a file on a screen share.",
       action:
-        'Spend 2 hours in Figma; list as "Working proficiency" and attach to Onboarding Redesign collaboration.',
+        'Spend 2 hours in Figma, then list it as "Working proficiency" against the onboarding work.',
       suggestedProjects: [
-        "Redesign one onboarding screen from Memory as a Figma frame and link it from the resume",
+        "Redesign one onboarding screen as a Figma frame and link it from the resume",
       ],
     },
   ],
-  followups: [
-    {
-      id: "fu_sql",
-      requirement: "Data literacy / SQL",
-      initialStatus: "partial" as EvidenceStatus,
-      resumeSummary:
-        '"Built OKR dashboards in Looker" implies analytics fluency, but SQL is not named.',
-      memorySummary:
-        "OKR Dashboard project shows real-time KPIs and −18% churn. Still no explicit SQL in Memory.",
-      context:
-        "Resume and Career Memory both show Looker / OKR Dashboard, but neither proves you wrote SQL. I will not invent query experience.",
-      question:
-        "On the OKR Dashboard (or any other project/role), have you written or reviewed SQL / warehouse queries, not just viewed Looker charts?",
-      answer: null,
-      resolution: null,
-    },
-    {
-      id: "fu_enterprise",
-      requirement: "Enterprise sales experience",
-      initialStatus: "partial" as EvidenceStatus,
-      resumeSummary: '"Participated in 4 enterprise discovery calls" is exposure, not ownership.',
-      memorySummary:
-        "Synthex reduced enterprise churn 12%→7%; Northwind Analytics owned product to $2M ARR.",
-      context:
-        "Memory is stronger than the resume: Northwind ARR ownership and Synthex enterprise churn. Still missing a clear sales-motion story.",
-      question:
-        "Beyond sitting in discovery calls, did you own pricing, packaging, or an AE partnership on Northwind Analytics or Synthex?",
-      answer: null,
-      resolution: null,
-    },
-    {
-      id: "fu_figma",
-      requirement: "Figma proficiency",
-      initialStatus: "gap" as EvidenceStatus,
-      resumeSummary: "Not evidenced on the resume.",
-      memorySummary: 'Memory lists "Figma (basic)" under Tools, weak but not zero.',
-      context:
-        "Resume has no Figma. Memory only notes basic tool familiarity. That is not enough to claim proficiency.",
-      question:
-        "Have you created or edited screens in Figma on Onboarding Redesign (or another project), or did you only review files others made?",
-      answer: null,
-      resolution: null,
-    },
-    {
-      id: "fu_ab",
-      requirement: "A/B test result interpretation",
-      initialStatus: "gap" as EvidenceStatus,
-      resumeSummary: "Metrics outcomes cited, but no experimentation methodology on the resume.",
-      memorySummary:
-        "Onboarding Redesign (+34% D7 activation, funnel analysis) is the closest Memory proof, though methodology is still underspecified.",
-      context:
-        "Memory has activation outcomes but not hypothesis / variants / guardrails. I will not write an experiment bullet until you confirm it.",
-      question:
-        "On Onboarding Redesign or elsewhere, did you design or interpret an A/B test, including a ship / no-ship decision?",
-      answer: null,
-      resolution: null,
-    },
-  ],
 };
+
+/**
+ * Rewrites for the two partial rows above. Landing page only, so the demo needs no backend.
+ *
+ * Note what these do not do. The job screens on SQL and neither rewrite claims SQL, because
+ * the resume never said it. They sharpen what is there and leave a blank for the rest, which
+ * is the whole contract of the tab.
+ */
+export const SAMPLE_REWRITES: BulletRewrite[] = [
+  {
+    requirement: "Data literacy / SQL",
+    requirementLabel: "Data literacy / SQL",
+    before: "Built OKR dashboards in Looker",
+    after: "Built OKR dashboards in Looker, modelling [which metrics] from [which data source]",
+    why: "The job screens on data modelling by name. The original shows the tool but not the work behind the charts.",
+    needsInput: ["the metrics the dashboards tracked", "where the data came from"],
+  },
+  {
+    requirement: "Enterprise sales experience",
+    requirementLabel: "Enterprise sales",
+    before: "Participated in 4 enterprise discovery calls",
+    after: "Participated in 4 enterprise discovery calls, owning [what you ran in them]",
+    why: "The job wants ownership in enterprise deals. The original shows attendance without saying what you did there.",
+    needsInput: ["what you owned in those calls"],
+  },
+];
+
+/** Landing showcase only. Lets the Resume Edits tab show a real page without an upload. */
+export const SAMPLE_RESUME = `JANE DOE
+Product Manager
+jane@example.com | San Francisco, CA | linkedin.com/in/jane
+
+EXPERIENCE
+Product Manager, Acme Corp                          2021 to 2024
+• Built OKR dashboards in Looker
+• Participated in 4 enterprise discovery calls
+• Ran the weekly release review.
+
+EDUCATION
+Stanford University
+B.A. Economics
+2017 to 2021
+
+SKILLS
+Languages: SQL, Looker, Figma
+Tools: product strategy, A/B testing
+`;
+
+/** What the evidence agent finds in Experience. Landing page only, so the demo needs no backend. */
+export const AGENT_SUGGESTIONS: GapSuggestion[] = [
+  {
+    requirement: "Data literacy / SQL",
+    status: "partial" as EvidenceStatus,
+    closest: {
+      kind: "project",
+      name: "OKR Dashboard",
+      why: "It is the only saved work where you owned the metric definitions rather than reading someone else's chart.",
+    },
+    assessment:
+      "Experience has the dashboard, the real-time KPIs, and the 18% churn drop, so the outcome is covered. What is missing everywhere, resume and Experience both, is any trace of you writing a query.",
+    actions: [
+      "Open the OKR Dashboard entry and write down which tables and warehouses it read from.",
+      "Rebuild one of its metrics as a SQL notebook against a public dataset, and publish it.",
+      "Add the query workflow to the entry so the next resume draft can cite it honestly.",
+    ],
+  },
+  {
+    requirement: "A/B test result interpretation",
+    status: "gap" as EvidenceStatus,
+    closest: {
+      kind: "project",
+      name: "Onboarding Redesign",
+      why: "It already has a funnel analysis and a 34% activation lift, which is an experiment in everything but the write-up.",
+    },
+    assessment:
+      "You have the result but not the method. Nothing in Experience records a hypothesis, a variant, or a ship decision, which is exactly what an interviewer will ask for.",
+    actions: [
+      "Write the redesign up as a one-page teardown: hypothesis, primary metric, guardrails, decision.",
+      "Note the sample size and how long it ran, if you can still find it.",
+    ],
+  },
+  {
+    requirement: "Figma proficiency",
+    status: "gap" as EvidenceStatus,
+    closest: null,
+    assessment:
+      "Nothing in Experience touches design tooling. This one has to be built rather than surfaced, and it is only a preferred requirement, so it is the last thing to spend time on.",
+    actions: [],
+  },
+];
 
 export const INTERVIEW_Q = {
   question:
@@ -297,7 +306,7 @@ export const INTERVIEW_Q = {
 };
 
 export const MEMORY = {
-  name: "Jordan Martinez",
+  name: "Jane Doe",
   title: "Senior Product Manager · 7 yrs experience",
   projects: [
     {
