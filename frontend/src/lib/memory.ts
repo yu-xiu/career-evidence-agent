@@ -35,6 +35,36 @@ export function deleteMemory(id: string): Promise<void> {
   return apiSend<void>("DELETE", `/memory/${id}`);
 }
 
+/**
+ * An ingested entry that looks like work already on file.
+ *
+ * Held back rather than filed, because the resemblance is judged by embedding similarity
+ * and a wrong merge destroys real experience. The user decides.
+ */
+export type DuplicateCandidate = {
+  id: string;
+  kind: MemoryKind;
+  title: string;
+  body: string;
+  metadata: Record<string, unknown>;
+  /** Cosine similarity to `existing`, 0 to 1. */
+  similarity: number;
+  existing: MemoryEntry;
+};
+
+export type DuplicateAction = "merge" | "keep" | "discard";
+
+export function listDuplicates(): Promise<DuplicateCandidate[]> {
+  return apiGet<DuplicateCandidate[]>("/memory/duplicates");
+}
+
+export function resolveDuplicate(
+  id: string,
+  action: DuplicateAction,
+): Promise<MemoryEntry | null> {
+  return apiSend<MemoryEntry | null>("POST", `/memory/duplicates/${id}/resolve`, { action });
+}
+
 /** Metadata helpers. The API stores kind-specific fields as free-form JSON. */
 export function meta(entry: MemoryEntry, key: string): string {
   const value = entry.metadata?.[key];

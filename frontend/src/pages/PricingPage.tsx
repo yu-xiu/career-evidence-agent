@@ -11,7 +11,7 @@ const INDIGO = "#4361ee";
 const FREE_ITEMS = [
   "2 analyses / month",
   "Reopen saved runs free",
-  "Unlimited My Work",
+  "Unlimited Experience",
   "Unlimited Applied",
   "1 resume rewrite",
   "1 Evidence Agent scan",
@@ -22,7 +22,7 @@ const FREE_ITEMS = [
 const PRO_ITEMS = [
   "20 analyses / month",
   "Reopen saved runs free",
-  "Unlimited My Work",
+  "Unlimited Experience",
   "Unlimited Applied",
   "Resume rewrites included",
   "Evidence Agent included",

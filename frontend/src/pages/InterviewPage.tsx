@@ -38,9 +38,6 @@ export function InterviewPage() {
     void listMemory().then(setMemory).catch(() => setMemory([]));
   }, []);
 
-  const projects = memory.filter((m) => m.kind === "project");
-  const experience = memory.filter((m) => m.kind === "experience");
-
   const [jdText, setJdText] = useState("");
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
@@ -153,7 +150,7 @@ export function InterviewPage() {
           Interview prep
         </Display>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
-          Generate technical and behavioral questions from Career Memory + a job description, collect them into a
+          Generate technical and behavioral questions from Experience + a job description, collect them into a
           practice queue, then work through them one by one with structured feedback.
         </p>
       </div>
@@ -163,12 +160,12 @@ export function InterviewPage() {
         <div className="border-b border-border px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <Mono className="text-[10px] text-primary tracking-widest block mb-1">GENERATE QUESTIONS</Mono>
-            <Display className="text-xl font-bold text-foreground">From memory + job description</Display>
+            <Display className="text-xl font-bold text-foreground">From your work + job description</Display>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <BookOpen size={14} className="text-primary" />
             <Mono className="text-[10px] tracking-wide">
-              MEMORY · {projects.length} projects · {experience.length} roles
+              EXPERIENCE · {memory.length} {memory.length === 1 ? "entry" : "entries"}
             </Mono>
           </div>
         </div>
@@ -179,7 +176,7 @@ export function InterviewPage() {
             <textarea
               value={jdText}
               onChange={(e) => setJdText(e.target.value)}
-              placeholder="Paste the JD. DaResume will scan Career Memory (projects & experience) and generate tech + behavioral questions..."
+              placeholder="Paste the JD. DaResume will scan Experience and generate tech + behavioral questions..."
               className="w-full h-44 bg-muted/40 border border-border rounded-lg p-3.5 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
             />
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -215,34 +212,30 @@ export function InterviewPage() {
 
           <div className="min-w-0 border border-border bg-muted/30 rounded-lg p-4">
             <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">
-              MEMORY SOURCES
+              SOURCES FROM EXPERIENCE
             </Mono>
-            {memory.length === 0 && (
+            {memory.length === 0 ? (
               <p className="text-sm text-muted-foreground mb-5">
-                Career Memory is empty. Add projects and roles first, questions are grounded in them.
+                Experience is empty. Run an analysis or add an entry first, questions are grounded
+                in them.
               </p>
-            )}
-            <ul className="space-y-2.5 mb-5">
-              {projects.slice(0, 3).map((p) => (
-                <li key={p.id} className="text-sm">
-                  <span className="text-foreground font-medium">{p.title}</span>
-                  <Mono className="text-[10px] text-muted-foreground block">
-                    {[meta(p, "year"), meta(p, "impact")].filter(Boolean).join(" · ")}
-                  </Mono>
-                </li>
-              ))}
-            </ul>
-            {experience.length > 0 && (
-              <>
-                <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">EXPERIENCE</Mono>
-                <ul className="space-y-2">
-                  {experience.slice(0, 2).map((e) => (
-                    <li key={e.id} className="text-sm text-foreground">
-                      {[meta(e, "role"), e.title].filter(Boolean).join(" · ")}
-                    </li>
-                  ))}
-                </ul>
-              </>
+            ) : (
+              <ul className="space-y-2.5 mb-5">
+                {memory.slice(0, 5).map((entry) => (
+                  <li key={entry.id} className="text-sm">
+                    <span className="text-foreground font-medium">{entry.title}</span>
+                    <Mono className="text-[10px] text-muted-foreground block">
+                      {[
+                        meta(entry, "role"),
+                        meta(entry, "period") || meta(entry, "year"),
+                        meta(entry, "impact"),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Mono>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>

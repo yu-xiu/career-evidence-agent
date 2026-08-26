@@ -84,12 +84,12 @@ export function buildPrepPlan(app: JobApplication): PrepPlan {
 
   const encouragement =
     app.rounds.length === 0
-      ? `You’ve already taken a real step by tracking ${app.company}. Showing up prepared for the first conversation is half the win. Your Career Memory is ready when you are.`
+      ? `You’ve already taken a real step by tracking ${app.company}. Showing up prepared for the first conversation is half the win. Everything in Experience is ready when you are.`
       : `You’ve already earned a seat at ${app.company} past round ${Math.max(...app.rounds.map((r) => r.roundNumber), 0)}. That means they see signal in your background. The next round is about clarity and specificity, not proving you belong from zero.`;
 
   const focusAreas: string[] = [];
   if (questions.some((q) => /sql|data|metric|a\/b|experiment/i.test(q))) {
-    focusAreas.push("Rehearse one metrics / experimentation story with numbers from Career Memory");
+    focusAreas.push("Rehearse one metrics / experimentation story with numbers from Experience");
   }
   if (questions.some((q) => /lead|team|conflict|stakeholder|priorit/i.test(q))) {
     focusAreas.push("Prep a cross-functional leadership STAR story (Synthex pod-style)");

@@ -43,7 +43,13 @@
   --sidebar-ring: #4f6e9e;
   --strong: #059669;
   --partial: #b45309;
+  /* The two tone wordmark. --brand-ink is deeper than --foreground on purpose, so "Da"
+     stays the anchor, and --brand-accent is the green lifted straight out of the icon. */
+  --brand-ink: #1f2a44;
+  --brand-accent: #34c188;
   --card-shadow: 0 2px 12px rgba(26, 31, 54, 0.05);
+  --nav-h: 56px;
+  --nav-offset: calc(var(--nav-h) + env(safe-area-inset-top, 0px));
 }
 
 .dark {
@@ -81,6 +87,9 @@
   --sidebar-ring: #7a9acc;
   --strong: #34d399;
   --partial: #fbbf24;
+  /* Inverted on dark: the ink half has to be the lighter one to stay readable. */
+  --brand-ink: #e8eaf6;
+  --brand-accent: #34c188;
   --card-shadow: 0 1px 8px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(232, 234, 246, 0.05);
 }
 
@@ -113,6 +122,8 @@
   --color-chart-5: var(--chart-5);
   --color-strong: var(--strong);
   --color-partial: var(--partial);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-accent: var(--brand-accent);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -186,11 +197,121 @@
   }
 }
 
+/* The highlight behind a rewrite blank. It wipes in once, left to right, and then stays
+   put, so the eye is pulled to the parts of the line that are still the person's to
+   answer instead of reading the suggestion as finished text. */
+@keyframes blank-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes feature-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes feature-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes feature-hot-pulse {
+  0% {
+    background-color: color-mix(in srgb, #4361ee 32%, transparent);
+  }
+  100% {
+    background-color: color-mix(in srgb, #4361ee 14%, transparent);
+  }
+}
+
+@keyframes hero-stronger-mark {
+  from {
+    background-size: 0% 0.28em;
+  }
+  to {
+    background-size: 100% 0.28em;
+  }
+}
+
 @layer components {
   .figma-card {
     background: var(--card);
     border: 1px solid var(--border);
     box-shadow: var(--card-shadow);
     border-radius: 0.75rem;
+  }
+
+  .blank-sweep {
+    background-image: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--chart-3) 26%, transparent),
+      color-mix(in srgb, var(--chart-3) 14%, transparent)
+    );
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    animation: blank-sweep 620ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .feature-bar {
+    transform-origin: left;
+    animation: feature-bar 400ms ease-out both;
+  }
+
+  .feature-caret {
+    animation: feature-caret 1s step-end infinite;
+  }
+
+  .feature-hot {
+    outline: 2px solid color-mix(in srgb, #4361ee 75%, transparent);
+    outline-offset: 2px;
+    background-color: color-mix(in srgb, #4361ee 14%, transparent);
+    animation: feature-hot-pulse 0.55s ease-out;
+  }
+
+  .hero-stronger {
+    color: var(--brand-accent);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--brand-accent) 32%, transparent),
+      color-mix(in srgb, var(--brand-accent) 32%, transparent)
+    );
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 0% 0.28em;
+    padding: 0 0.04em;
+    animation: hero-stronger-mark 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) 0.35s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blank-sweep {
+    animation: none;
+    background-size: 100% 100%;
+  }
+
+  .feature-bar,
+  .feature-caret,
+  .feature-hot {
+    animation: none;
+  }
+
+  .hero-stronger {
+    animation: none;
+    background-size: 100% 0.28em;
   }
 }

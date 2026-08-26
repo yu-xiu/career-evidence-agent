@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
+  Mic,
   Plus,
   Sparkles,
   Trash2,
@@ -19,14 +20,15 @@ import {
   loadApplications,
   saveApplication,
 } from "../lib/applied";
-import type { ApplicationStatus, JobApplication, PrepPlan } from "../types";
+import type { ApplicationStatus, JobApplication, Page, PrepPlan } from "../types";
 
 const STATUSES = Object.keys(STATUS_LABELS) as ApplicationStatus[];
 
-export function AppliedPage() {
+export function AppliedPage({ setPage }: { setPage: (p: Page) => void }) {
   const [apps, setApps] = useState<JobApplication[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [plan, setPlan] = useState<{ appId: string; plan: PrepPlan } | null>(null);
+  const [saveState, setSaveState] = useState<Record<string, "idle" | "saving" | "saved">>({});
 
   const [company, setCompany] = useState("");
   const [title, setTitle] = useState("");
@@ -36,6 +38,8 @@ export function AppliedPage() {
 
   const [error, setError] = useState<string | null>(null);
   const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const appsRef = useRef<JobApplication[]>([]);
+  appsRef.current = apps;
 
   useEffect(() => {
     void loadApplications()
@@ -62,6 +66,7 @@ export function AppliedPage() {
   function persistOne(id: string, patch: Partial<JobApplication>) {
     setApps((current) => {
       const next = current.map((a) => (a.id === id ? { ...a, ...patch } : a));
+      appsRef.current = next;
       const updated = next.find((a) => a.id === id);
       if (updated) queueSave(updated);
       return next;
@@ -121,6 +126,26 @@ export function AppliedPage() {
 
   function handlePlanNext(app: JobApplication) {
     setPlan({ appId: app.id, plan: buildPrepPlan(app) });
+  }
+
+  async function saveNow(id: string) {
+    const timers = saveTimers.current;
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+    const app = appsRef.current.find((a) => a.id === id);
+    if (!app) return;
+    setSaveState((current) => ({ ...current, [id]: "saving" }));
+    try {
+      await saveApplication(app);
+      setError(null);
+      setSaveState((current) => ({ ...current, [id]: "saved" }));
+      window.setTimeout(() => {
+        setSaveState((current) => (current[id] === "saved" ? { ...current, [id]: "idle" } : current));
+      }, 2500);
+    } catch (err) {
+      setSaveState((current) => ({ ...current, [id]: "idle" }));
+      setError(err instanceof Error ? err.message : "Could not save changes.");
+    }
   }
 
   return (
@@ -253,6 +278,15 @@ export function AppliedPage() {
                   </button>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPage("interview")}
+                      className="flex items-center gap-1.5 text-[11px] text-primary hover:text-primary/80 px-2 py-1.5"
+                      style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
+                    >
+                      <Mic size={13} />
+                      PREPARE INTERVIEW
+                    </button>
                     {app.link && (
                       <a
                         href={app.link}
@@ -336,9 +370,19 @@ export function AppliedPage() {
                       </div>
 
                       {app.rounds.length === 0 ? (
-                        <p className="text-sm text-muted-foreground border border-dashed border-border p-4">
-                          No rounds yet. After a screen or onsite, add a round and log who / questions / notes.
-                        </p>
+                        <div className="border border-dashed border-border p-4 space-y-3">
+                          <p className="text-sm text-muted-foreground">
+                            No rounds yet. Prepare for this role in Interview, or add a round after a screen.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setPage("interview")}
+                            className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 text-sm rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+                          >
+                            <Mic size={14} />
+                            Prepare interview
+                          </button>
+                        </div>
                       ) : (
                         <div className="space-y-4">
                           {app.rounds
@@ -386,7 +430,7 @@ export function AppliedPage() {
                                     onChange={(e) =>
                                       updateRound(app.id, r.id, { withWhom: e.target.value })
                                     }
-                                    placeholder="e.g. Alex Chen · Hiring manager"
+                                    placeholder="e.g. Jane Doe · Hiring manager"
                                     className="w-full h-10 bg-muted/40 border border-border rounded-lg px-3 text-sm focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
                                   />
                                 </label>
@@ -427,16 +471,28 @@ export function AppliedPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
                       <Mono className="text-[11px] text-muted-foreground">
                         {asked.length} collected question{asked.length === 1 ? "" : "s"}
+                        {saveState[app.id] === "saved" ? " · Saved" : ""}
                       </Mono>
-                      <button
-                        type="button"
-                        onClick={() => handlePlanNext(app)}
-                        className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-sm hover:bg-primary/90 transition-colors"
-                        style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
-                      >
-                        <Sparkles size={14} />
-                        Plan next
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void saveNow(app.id)}
+                          disabled={saveState[app.id] === "saving"}
+                          className="flex items-center gap-2 border border-border bg-card text-foreground px-5 py-2.5 text-sm rounded-lg hover:bg-muted transition-colors disabled:opacity-60"
+                          style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
+                        >
+                          {saveState[app.id] === "saving" ? "Saving…" : saveState[app.id] === "saved" ? "Saved" : "Save"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handlePlanNext(app)}
+                          className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-sm rounded-lg hover:bg-primary/90 transition-colors"
+                          style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
+                        >
+                          <Sparkles size={14} />
+                          Plan next
+                        </button>
+                      </div>
                     </div>
 
                     {showPlan && (

@@ -92,6 +92,12 @@ export async function startCheckout(planId: PaidPlanId): Promise<void> {
   window.location.assign(url);
 }
 
+export async function openBillingPortal(): Promise<void> {
+  const { url } = await apiSend<{ url: string }>("POST", "/billing/portal");
+  if (!url) throw new ApiError("The billing portal did not return a URL.", 502);
+  window.location.assign(url);
+}
+
 export function dollars(cents: number): string {
   return `$${cents / 100}`;
 }

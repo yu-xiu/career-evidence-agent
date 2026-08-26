@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthModal, type AuthMode } from "./components/AuthModal";
 import { Nav } from "./components/Nav";
 import { SetupNotice } from "./components/SetupNotice";
@@ -6,33 +6,128 @@ import { signOut, startAuthWatcher, type AuthUser } from "./lib/auth";
 import { isConfigured } from "./lib/supabase";
 import { ApiError } from "./lib/api";
 import { rememberCheckoutPlan, startCheckout, takeCheckoutPlan } from "./lib/billing";
+import {
+  isPublicPage,
+  pathFor,
+  readRoute,
+  type AppRoute,
+} from "./lib/route";
+import { AccountPage } from "./pages/AccountPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
 import { AppliedPage } from "./pages/AppliedPage";
 import { CareerMemoryPage } from "./pages/CareerMemoryPage";
+import { FeatureDetailPage } from "./pages/FeatureDetailPage";
 import { FeaturesPage } from "./pages/FeaturesPage";
 import { InterviewPage } from "./pages/InterviewPage";
 import { LandingPage } from "./pages/LandingPage";
 import { PricingPage } from "./pages/PricingPage";
+import { getFeature } from "./data/features";
 import type { Page, PlanId } from "./types";
 import type { PaidPlanId } from "./lib/billing";
 
+function publicBoot(): AppRoute {
+  const route = readRoute();
+  return isPublicPage(route.page) ? route : { page: "landing" };
+}
+
 export default function App() {
-  const [page, setPage] = useState<Page>("landing");
+  const [page, setPage] = useState<Page>(() => publicBoot().page);
+  const [analysisId, setAnalysisId] = useState<string | undefined>(() => publicBoot().analysisId);
+  const [featureSlug, setFeatureSlug] = useState<string | undefined>(() => publicBoot().featureSlug);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [busyPlan, setBusyPlan] = useState<PaidPlanId | null>(null);
 
+  const userRef = useRef(user);
+  userRef.current = user;
+  const pendingRoute = useRef<AppRoute | null>(null);
+  const bootApplied = useRef(false);
+  const didPush = useRef(false);
+
+  const applyRoute = (route: AppRoute) => {
+    setPage(route.page);
+    setAnalysisId(route.page === "analysis" ? route.analysisId : undefined);
+    setFeatureSlug(route.page === "features" ? route.featureSlug : undefined);
+  };
+
+  const writeUrl = (route: AppRoute, mode: "push" | "replace") => {
+    const url = pathFor(route);
+    // Leave the path alone when it already matches, so an OAuth ?code= is not wiped.
+    if (url === window.location.pathname) return;
+    if (mode === "push") {
+      history.pushState(route, "", url);
+      didPush.current = true;
+      window.scrollTo(0, 0);
+    } else {
+      history.replaceState(route, "", url);
+    }
+  };
+
+  const go = (route: AppRoute, mode: "push" | "replace" = "push", authed: AuthUser | null = user) => {
+    if (!isPublicPage(route.page) && !authed) {
+      pendingRoute.current = route;
+      setAuthNotice(null);
+      setAuthMode("signin");
+      return;
+    }
+    applyRoute(route);
+    writeUrl(route, mode);
+  };
+
+  useEffect(() => {
+    const onPop = () => {
+      const route = readRoute();
+      if (!isPublicPage(route.page) && !userRef.current) {
+        pendingRoute.current = route;
+        setAuthNotice(null);
+        setAuthMode("signin");
+        setPage("landing");
+        setAnalysisId(undefined);
+        setFeatureSlug(undefined);
+        return;
+      }
+      applyRoute(route);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   useEffect(() => {
     if (!isConfigured) return;
     return startAuthWatcher({
-      onUser: setUser,
-      // Signing in without an account: send them straight to sign up.
+      onUser: (next) => {
+        setUser(next);
+        if (!bootApplied.current) {
+          bootApplied.current = true;
+          const route = readRoute();
+          if (isPublicPage(route.page)) {
+            applyRoute(route);
+            return;
+          }
+          if (next) {
+            applyRoute(route);
+          } else {
+            pendingRoute.current = route;
+            setAuthNotice(null);
+            setAuthMode("signin");
+          }
+          return;
+        }
+        if (next && pendingRoute.current) {
+          const route = pendingRoute.current;
+          pendingRoute.current = null;
+          setAuthMode(null);
+          applyRoute(route);
+          writeUrl(route, "replace");
+        }
+      },
       onRejected: (message) => {
         setAuthNotice(message);
         setAuthMode("signup");
-        setPage("landing");
+        go({ page: "landing" }, "replace", null);
       },
     });
   }, []);
@@ -40,13 +135,25 @@ export default function App() {
   if (!isConfigured) return <SetupNotice />;
 
   const requireAuth = (target: Page) => {
-    const publicPage = target === "landing" || target === "features" || target === "pricing";
-    if (!publicPage && !user) {
+    go({ page: target });
+  };
+
+  const tryFeature = (target: Page) => {
+    if (!user) {
+      pendingRoute.current = { page: target };
       setAuthNotice(null);
-      setAuthMode("signin");
+      setAuthMode("signup");
       return;
     }
-    setPage(target);
+    go({ page: target });
+  };
+
+  const closeAnalysisResult = (mode: "back" | "replace" = "back") => {
+    if (mode === "back" && didPush.current) {
+      history.back();
+      return;
+    }
+    go({ page: "analysis" }, "replace");
   };
 
   const runCheckout = async (planId: PaidPlanId) => {
@@ -71,7 +178,7 @@ export default function App() {
         setAuthMode("signup");
         return;
       }
-      setPage("analysis");
+      go({ page: "analysis" });
       return;
     }
     if (!user) {
@@ -95,11 +202,21 @@ export default function App() {
         }}
         onSignOut={() => {
           void signOut();
-          setPage("landing");
+          go({ page: "landing" }, "replace", null);
         }}
       />
       {page === "landing" && <LandingPage setPage={requireAuth} />}
-      {page === "features" && <FeaturesPage setPage={requireAuth} />}
+      {page === "features" && !featureSlug && (
+        <FeaturesPage onOpenFeature={(slug) => go({ page: "features", featureSlug: slug })} />
+      )}
+      {page === "features" && featureSlug && (
+        <FeatureDetailPage
+          slug={featureSlug}
+          signedIn={Boolean(user)}
+          onBack={() => go({ page: "features" })}
+          onTry={() => tryFeature(getFeature(featureSlug)?.tryPage ?? "analysis")}
+        />
+      )}
       {page === "pricing" && (
         <PricingPage
           signedIn={Boolean(user)}
@@ -108,10 +225,27 @@ export default function App() {
           onSelectPlan={selectPlan}
         />
       )}
-      {page === "analysis" && <AnalysisPage setPage={requireAuth} />}
-      {page === "interview" && <InterviewPage />}
-      {page === "memory" && <CareerMemoryPage />}
-      {page === "applied" && <AppliedPage />}
+      {page === "account" && user && (
+        <AccountPage
+          user={user}
+          onSeePlans={() => go({ page: "pricing" })}
+          onDeleted={() => {
+            void signOut();
+            go({ page: "landing" }, "replace", null);
+          }}
+        />
+      )}
+      {page === "analysis" && user && (
+        <AnalysisPage
+          setPage={requireAuth}
+          analysisId={analysisId}
+          onOpenResult={(id) => go({ page: "analysis", analysisId: id })}
+          onCloseResult={closeAnalysisResult}
+        />
+      )}
+      {page === "interview" && user && <InterviewPage />}
+      {page === "memory" && user && <CareerMemoryPage />}
+      {page === "applied" && user && <AppliedPage setPage={requireAuth} />}
 
       {authMode && (
         <AuthModal
@@ -120,6 +254,7 @@ export default function App() {
           onClose={() => {
             setAuthMode(null);
             setAuthNotice(null);
+            pendingRoute.current = null;
           }}
           onSwitchMode={(mode) => {
             setAuthNotice(null);
@@ -129,10 +264,17 @@ export default function App() {
             setUser(next);
             setAuthMode(null);
             setAuthNotice(null);
-            const pending = takeCheckoutPlan();
-            if (pending) {
-              setPage("pricing");
-              void runCheckout(pending);
+            const checkout = takeCheckoutPlan();
+            if (checkout) {
+              pendingRoute.current = null;
+              go({ page: "pricing" }, "replace", next);
+              void runCheckout(checkout);
+              return;
+            }
+            if (pendingRoute.current) {
+              const route = pendingRoute.current;
+              pendingRoute.current = null;
+              go(route, "replace", next);
             }
           }}
         />
