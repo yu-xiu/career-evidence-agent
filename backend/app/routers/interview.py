@@ -156,6 +156,21 @@ def _row(payload: InterviewSessionIn) -> dict:
     }
 
 
+def _check_application(db: Client, application_id: str | None) -> None:
+    """Refuse an application id that is not the caller's.
+
+    The foreign key only proves the row exists. Referential integrity runs as the table
+    owner and skips RLS, so without this a guessed id from another account is accepted and
+    the run is bound to a card the person can never see. This select runs as the caller, so
+    an empty result is a wrong owner.
+    """
+    if not application_id:
+        return
+    found = db.table("applications").select("id").eq("id", application_id).limit(1).execute().data
+    if not found:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
+
+
 def _out(row: dict) -> InterviewSessionOut:
     return InterviewSessionOut(
         id=row["id"],
@@ -209,6 +224,7 @@ def create_session(
     db: Client = Depends(user_client),
     user: CurrentUser = Depends(get_current_user),
 ) -> InterviewSessionOut:
+    _check_application(db, payload.applicationId)
     created = (
         db.table("interview_sessions").insert({"user_id": user.id, **_row(payload)}).execute()
     )
@@ -231,6 +247,7 @@ def update_session(
     payload: InterviewSessionIn,
     db: Client = Depends(user_client),
 ) -> InterviewSessionOut:
+    _check_application(db, payload.applicationId)
     updated = (
         db.table("interview_sessions").update(_row(payload)).eq("id", session_id).execute()
     )

@@ -377,6 +377,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
     sessionIdRef.current = null;
     labelRef.current = "";
     latest.current = { jdText: "", questions: [], results: {}, queueIndex: 0 };
+    setHistoryOpen(false);
     setOpenSessionId(null);
     setSessionLabel("");
     setJdText("");
