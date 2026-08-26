@@ -1,0 +1,113 @@
+# API contracts
+
+Base URL is the FastAPI app. Health check is `GET /healthz` and needs no auth.
+
+All other routes need `Authorization: Bearer <supabase access token>`.
+
+JSON bodies and responses use camelCase.
+
+## Account
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/account/register` | Write a `profiles` row. Safe to call again. Used after signup and after email sign-in. |
+| POST | `/account/signin` | OAuth gate: allow the session only if a profile exists. |
+| GET | `/account` | Plan, email, name, and analyses used this period. |
+| DELETE | `/account` | Delete the Auth user. Cascades drop their rows. |
+
+OAuth sign-in without a profile returns 403. An empty Auth user with no data may be deleted. Email sign-in backfills the profile via register.
+
+`GET /account` reads the plan from `subscriptions` and counts `usage_events`. No row means Free, metered over the calendar month. A paid plan is metered over the Stripe period.
+
+## Analyses
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/analyses/resume-text` | Parse an uploaded resume file. The file is not stored. |
+| POST | `/analyses/match` | Return a saved run if this resume, title, and JD already ran. |
+| POST | `/analyses` | Start a new analysis and return the finished result. |
+| GET | `/analyses` | List the last 20 runs. |
+| GET | `/analyses/{id}` | Load one run, including stored rewrites and scan if any. |
+| GET | `/analyses/{id}/resume-text` | The resume text this run scored. Returns `{ text, label }`. |
+| DELETE | `/analyses/{id}` | Delete one run. Experience is not touched. |
+| POST | `/analyses/{id}/rewrites` | Suggest rewrites for partial rows. Resume Edits calls this when the person presses Suggest rewrites. Returns stored result if present. |
+| POST | `/analyses/{id}/workspace-scan` | Search Experience for gap ideas. Returns stored result if present. |
+
+`POST /analyses` body:
+
+```
+jobTitle, jdText, resumeText, resumeLabel?, privacyMode?
+```
+
+`privacyMode` defaults to true. On a scored run, email, phone, and street address are stripped before extract, evaluate, and ingest.
+
+A rewrite is only for `partial` evidence. A match needs no edit. A gap has no source line, so a rewrite would be invented.
+
+`GET /analyses/{id}/resume-text` is not part of the analysis payload on purpose. Only the download in Resume Edits needs the whole document, so the results page does not carry it. It is a plain read of what the user sent, so it is free and not metered.
+
+`rewrites` and `workspaceScan` on an analysis are `null` until generated. An empty list means generated and nothing to show.
+
+## Experience
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/memory` | List entries. |
+| POST | `/memory` | Add an entry and embed it. |
+| PATCH | `/memory/{id}` | Update an entry and re-embed it. |
+| DELETE | `/memory/{id}` | Delete an entry. |
+| GET | `/memory/duplicates` | List ingest items waiting for a decision. |
+| POST | `/memory/duplicates/{id}/resolve` | `merge`, `keep`, or `discard`. |
+
+Entry kinds are `project`, `experience`, `skill`, and `evidence`. The UI mainly uses project and experience.
+
+## Interview
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/interview/generate` | Make 4 questions from the JD plus a Experience search. |
+| POST | `/interview/evaluate` | Score one answer. |
+| GET | `/interview/sessions` | List the last 20 practice runs. Summary rows only. `?applicationId=` narrows to one job. |
+| POST | `/interview/sessions` | Save a new practice run. |
+| GET | `/interview/sessions/{id}` | Load one run: bank, answers, scores, and where they stopped. |
+| PATCH | `/interview/sessions/{id}` | Replace label, JD, questions, results, and queue index. |
+| DELETE | `/interview/sessions/{id}` | Delete one run. |
+
+Generate and evaluate are the billable calls (`interview_set`, `interview_score`). The session routes touch no model and are never metered, so reopening a saved run is free.
+
+Generate takes `{ jdText, count, exclude }`. `exclude` is the prompts already in the bank. They go into the prompt as questions not to ask again, and anything that comes back matching one of them is dropped before the response is written, so a second batch widens the bank rather than rewording the first. The route can return fewer than `count` when the model repeats itself.
+
+A session body is `{ label, applicationId, jdText, questions, results, queueIndex }`. `results` is keyed by question id, so regenerating the bank cannot overwrite a score that was already paid for. The list rows carry `applicationId`, `questionCount`, `scoredCount`, and `averageScore` instead of the whole bank.
+
+`applicationId` is null for practice started on the Interview page. Prepare interview in Applied opens `/interview/{applicationId}`, and every run saved on that visit is filed under the job. Applied reads the same list to show what each application has covered.
+
+## Applications
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/applications` | List applications. |
+| POST | `/applications` | Create one. |
+| PATCH | `/applications/{id}` | Replace company, title, status, dates, link, and rounds. |
+| DELETE | `/applications/{id}` | Delete one. |
+| POST | `/applications/{id}/prep-plan` | Plan the next round. Billable as `prep_plan`. |
+
+Status values are `applied`, `interviewing`, `offer`, `rejected`, and `withdrawn`.
+
+Prep plan reads the rounds on the row, the practice sessions filed under this application, and a Experience search, then returns `{ encouragement, focusAreas, practiceQuestions, nextActions }`. The JD comes from the newest practice run bound to the application, since the application row has none of its own.
+
+The result is written back to `applications.prep_plan` and comes out on every `GET /applications`, so showing a plan again costs nothing. `{ "refresh": false }` returns the stored one. `{ "refresh": true }` pays for a new one, which is what the user wants after adding a round. PATCH cannot write `prepPlan`.
+
+## Billing
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/billing/checkout` | Start Stripe Checkout for `beta_monthly` or `beta_quarterly`. |
+| POST | `/billing/portal` | Open the Stripe Customer Portal for the signed-in user. |
+| POST | `/billing/webhook` | Stripe calls this. No JWT, the signature is checked instead. |
+
+Body of checkout is `{ planId }`. The user id comes from the JWT. Returns `{ url, planId }`.
+
+Checkout calls Stripe `checkout.sessions.create`. Without `STRIPE_SECRET_KEY` checkout and portal return 503. Price ids stay on the server.
+
+Portal returns 404 until the person has a `stripe_customer_id`, which the webhook writes.
+
+The webhook needs `STRIPE_WEBHOOK_SECRET` and returns 400 on a bad signature. It handles `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`. Any other event gets a 200 and is dropped.
