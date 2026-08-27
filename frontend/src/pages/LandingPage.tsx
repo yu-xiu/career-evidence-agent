@@ -57,11 +57,11 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
             
           </div>
 
-          <div className="min-w-0 w-full xl:pt-1">
+          <div className="hidden xl:block min-w-0 w-full xl:pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3 min-w-0">
-              <Mono className="text-[10px] text-muted-foreground tracking-widest">LIVE EVIDENCE MAP</Mono>
-              <Mono className="hidden sm:block text-[10px] text-muted-foreground">
-                auto-generated · your resume + JD
+              <Mono className="text-[10px] text-muted-foreground tracking-widest">SAMPLE EVIDENCE MAP</Mono>
+              <Mono className="text-[10px] text-muted-foreground">
+                sample resume + JD
               </Mono>
             </div>
             <EvidencePreview />

@@ -22,11 +22,11 @@ export function Footer({ page, setPage }: FooterProps) {
 
   return (
     <footer className="w-full min-w-0 border-t border-border bg-card mt-auto">
-      <div className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 py-5 sm:py-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 py-5 sm:py-6 flex flex-col items-center text-center gap-3 sm:flex-row sm:items-center sm:justify-between sm:text-left">
         <p className="text-xs text-muted-foreground">
           © {year} Darluwin AI Labs
         </p>
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" aria-label="Legal">
+        <nav className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs" aria-label="Legal">
           <a
             href={pathFor({ page: "terms" })}
             onClick={(event) => go(event, "terms")}
