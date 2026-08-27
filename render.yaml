@@ -2,13 +2,14 @@ services:
   - type: web
     name: daresume-api
     runtime: python
-    pythonVersion: "3.12.8"
     rootDir: backend
     plan: starter # free instances sleep and would cold-start a customer's first request
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY
