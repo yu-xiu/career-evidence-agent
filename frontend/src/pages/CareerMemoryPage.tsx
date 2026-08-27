@@ -185,6 +185,14 @@ export function CareerMemoryPage() {
   );
 }
 
+/** Drop leading hyphen/bullet glyphs. The card draws its own marker. */
+function bulletLines(body: string): string[] {
+  return body
+    .split("\n")
+    .map((line) => line.trim().replace(/^[-•*·—–]+\s*/, ""))
+    .filter(Boolean);
+}
+
 /** A resume entry: heading on the left, its bullets and outcome on the right. */
 function EntryCard({
   entry,
@@ -245,7 +253,7 @@ function EntryCard({
 
       <div className="min-w-0">
         <ul className="space-y-2.5 pt-1">
-          {entry.body.split("\n").filter(Boolean).map((line) => (
+          {bulletLines(entry.body).map((line) => (
             <li key={line} className="flex items-start gap-2.5 text-sm">
               <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/50 shrink-0" />
               <span className="leading-relaxed">{line}</span>

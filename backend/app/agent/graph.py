@@ -49,6 +49,15 @@ def _safe(text: str, state: AgentState) -> str:
         return redact(text)
     return text
 
+
+def _clean_bullet_body(body: str) -> str:
+    """Drop leading hyphen/bullet glyphs. Experience cards draw their own marker."""
+    lines = [
+        line.strip().lstrip("-•*·—–").strip()
+        for line in body.splitlines()
+    ]
+    return "\n".join(line for line in lines if line)
+
 class AnalysisAgent:
     """Holds the per-run dependencies the graph nodes need."""
 
@@ -107,14 +116,14 @@ class AnalysisAgent:
                 "user_id": self.user_id,
                 "kind": kind,
                 "title": title,
-                "body": body,
+                "body": _clean_bullet_body(body),
                 "verified": False,
             }
 
         rows: list[dict] = []
         for project in extracted.projects[:12]:
             rows.append(
-                base("project", project.title.strip(), project.body.strip())
+                base("project", project.title.strip(), project.body)
                 | {
                     "metadata": {
                         "role": project.role,
@@ -128,7 +137,7 @@ class AnalysisAgent:
             )
         for role in extracted.experience[:12]:
             rows.append(
-                base("experience", role.title.strip(), role.body.strip())
+                base("experience", role.title.strip(), role.body)
                 | {
                     "metadata": {
                         "role": role.role,

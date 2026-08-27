@@ -41,8 +41,9 @@ as written. This step is transcription, not interpretation.
   resume never used, and the two copies then drift apart.
 - Titles are copied, never composed: the organisation name for a role, the project name
   exactly as printed for a project.
-- Keep body text near-verbatim: copy the bullets, one per line. Light cleanup of OCR noise
-  is fine; rewriting or "improving" the wording is not.
+- Keep body text near-verbatim: copy the bullets, one per line. Do not prefix a line with
+  a hyphen, en dash, em dash, or bullet glyph. The product draws its own marker. Light
+  cleanup of OCR noise is fine; rewriting or "improving" the wording is not.
 - Only extract what is clearly written. Never invent an entry, date, or metric.
 - Skip education, certifications, and pure skill lists.
 - Cap at 12 projects and 12 experience entries; keep the strongest and most recent."""
