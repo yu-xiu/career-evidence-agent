@@ -164,7 +164,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -176,7 +176,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
         onClick={onClose}
       />
 
-      <div className="relative w-full sm:max-w-[420px] min-w-0 max-h-[min(100dvh,100svh)] sm:max-h-[min(640px,calc(100dvh-2rem))] overflow-y-auto rounded-t-2xl sm:rounded-xl figma-card shadow-[0_16px_48px_rgba(26,31,54,0.14)]">
+      <div className="relative w-full max-w-[420px] min-w-0 max-h-[min(640px,calc(100dvh-2rem))] overflow-y-auto rounded-xl figma-card shadow-[0_16px_48px_rgba(26,31,54,0.14)]">
         <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
@@ -204,7 +204,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
           </button>
         </div>
 
-        <div className="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pt-4">
+        <div className="px-6 pb-6 pt-4">
           {step === "form" && (
             <>
               {notice && (

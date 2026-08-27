@@ -219,7 +219,7 @@ export function RewritePanel({
       <div
         className={
           showcase
-            ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(240px,0.85fr)] gap-4 h-full min-h-0"
+            ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(240px,0.85fr)] gap-4 h-auto lg:h-full min-h-0"
             : "grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,0.85fr)] gap-4 lg:gap-5 items-start"
         }
       >
@@ -240,7 +240,7 @@ export function RewritePanel({
         <aside
           className={
             showcase
-              ? "hidden lg:block min-w-0 h-full overflow-hidden space-y-3"
+              ? "min-w-0 h-auto lg:h-full overflow-visible lg:overflow-hidden space-y-3"
               : "min-w-0 lg:sticky lg:top-20 space-y-3"
           }
         >
@@ -398,7 +398,7 @@ function LiveResume({
   if (compact) {
     return (
       <div
-        className="bg-card rounded-xl border border-border overflow-hidden h-full min-h-0 min-w-0"
+        className="bg-card rounded-xl border border-border overflow-hidden h-[13rem] sm:h-[18rem] lg:h-full min-h-0 min-w-0"
         style={{ boxShadow: CARD_SHADOW }}
       >
         {error ? (

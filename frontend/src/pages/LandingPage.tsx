@@ -11,20 +11,20 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
       <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 pt-10 sm:pt-16 pb-14">
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] gap-10 xl:gap-16 items-start min-w-0">
           <div className="xl:pt-3 min-w-0">
-            <div className="inline-flex items-center gap-2 bg-primary/8 border border-primary/15 px-3 py-1.5 rounded-full mb-8">
+            <div className="inline-flex items-center gap-2 bg-primary/8 border border-primary/15 px-3 py-1.5 rounded-full mb-6 sm:mb-8">
               {/* <span className="w-1.5 h-1.5 rounded-full bg-primary" /> */}
               <Mono className="text-[10px] text-primary tracking-widest">CAREER INTELLIGENCE</Mono>
             </div>
 
             <h1
-              className="text-[clamp(2.25rem,5.5vw,3.25rem)] font-bold leading-[1.12] tracking-tight text-foreground mb-4 break-words max-w-lg"
+              className="text-[clamp(2rem,5.5vw,3.25rem)] font-bold leading-[1.12] tracking-tight text-foreground mb-4 break-words max-w-lg"
               style={{ fontFamily: "var(--font-display)" }}
             >
               Your experience is{" "}
               <span className="hero-stronger">stronger</span> than your resume shows.
             </h1>
             
-            <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-md">
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-6 sm:mb-8 max-w-md">
               From resume matching and project evidence to interview prep and application tracking,
               DaResume shows where you stand and what to do next.
             </p>
@@ -57,7 +57,7 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
             
           </div>
 
-          <div className="min-w-0 w-full">
+          <div className="min-w-0 w-full xl:pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3 min-w-0">
               <Mono className="text-[10px] text-muted-foreground tracking-widest">LIVE EVIDENCE MAP</Mono>
               <Mono className="hidden sm:block text-[10px] text-muted-foreground">

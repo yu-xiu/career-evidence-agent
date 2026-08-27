@@ -46,8 +46,12 @@ const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
 const CARD_SHADOW_SOFT = "0 2px 8px rgba(26,31,54,0.04)";
 const SCORE_SHADOW = "0 2px 12px rgba(67,97,238,0.14)";
 
-/** Landing demo tab body. Matches a letter resume page scaled into the demo column. */
-const SHOWCASE_STAGE_CLASS = "relative h-[26rem] sm:h-[34rem] lg:h-[40rem] overflow-hidden";
+/**
+ * Landing demo tab body. Fixed height on large screens keeps the auto-rotate steady.
+ * On phones the stage scrolls so Skill Gaps / Evidence Agent / Resume Edits are readable.
+ */
+const SHOWCASE_STAGE_CLASS =
+  "relative max-h-[min(70dvh,34rem)] sm:max-h-none sm:h-[34rem] lg:h-[40rem] overflow-y-auto sm:overflow-hidden";
 
 type AnalysisResultsViewProps = {
   data: AnalysisResult;
@@ -147,13 +151,15 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
         </div>
       </div>
 
-      <div className={`flex gap-1 ${showcase ? "mb-5" : "mb-8"} bg-muted p-1 rounded-lg w-fit max-w-full overflow-x-auto`}>
+      <div
+        className={`flex gap-1 ${showcase ? "mb-5" : "mb-8"} bg-muted p-1 rounded-lg w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]`}
+      >
         {TABS.map((t) => (
           <button
             type="button"
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-md whitespace-nowrap transition-all ${
+            className={`px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm rounded-md whitespace-nowrap shrink-0 transition-all ${
               tab === t.id
                 ? `bg-card text-foreground font-medium shadow-sm ${showcase ? "feature-hot" : ""}`
                 : "text-muted-foreground hover:text-foreground"
@@ -340,7 +346,7 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
       )}
       {showcase && tab !== "rewrite" && (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-card to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-card to-transparent hidden sm:block"
           aria-hidden
         />
       )}
@@ -350,7 +356,12 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
 
   if (showcase) {
     const label = TABS.find((item) => item.id === tab)?.label ?? "Sample analysis";
-    return <DemoChrome eyebrow={`SAMPLE ANALYSIS · ${label}`}>{tree}</DemoChrome>;
+    // Interactive so phones can scroll the stage and reach every tab.
+    return (
+      <DemoChrome eyebrow={`SAMPLE ANALYSIS · ${label}`} interactive>
+        {tree}
+      </DemoChrome>
+    );
   }
   return tree;
 }

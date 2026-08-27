@@ -73,7 +73,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
       className="fixed top-0 left-0 right-0 z-50 bg-card border-b border-border pt-[env(safe-area-inset-top,0px)]"
       style={{ boxShadow: "0 1px 3px rgba(26,31,54,0.04)" }}
     >
-      <div className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 h-[56px] flex items-center gap-2 sm:gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-2">
+      <div className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 h-[56px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <button
           type="button"
           onClick={() => setPage("landing")}
@@ -88,7 +88,8 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
           </Mono>
         </button>
 
-        <div className="flex lg:hidden items-center gap-0.5 min-w-0">
+        {/* Mobile / tablet: Features + Pricing stay centered; app links live under More. */}
+        <div className="flex lg:hidden items-center justify-center gap-0.5 min-w-0 justify-self-center">
           {PUBLIC_LINKS.map((item) => (
             <button
               type="button"
@@ -102,7 +103,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
           ))}
         </div>
 
-        <div className="hidden lg:flex items-center justify-center gap-0.5 min-w-0 justify-self-center">
+        <div className="hidden lg:flex items-center justify-center gap-0.5 min-w-0 justify-self-center col-start-2">
           {LINKS.map((item) => (
             <button
               type="button"
@@ -116,7 +117,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
           ))}
         </div>
 
-        <div className="hidden lg:flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 justify-self-end">
+        <div className="hidden lg:flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 justify-self-end col-start-3">
           {user ? (
             <>
               <button
@@ -158,7 +159,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
           )}
         </div>
 
-        <div ref={menuRef} className="relative ml-auto lg:hidden shrink-0">
+        <div ref={menuRef} className="relative lg:hidden shrink-0 justify-self-end col-start-3">
           <button
             type="button"
             aria-expanded={open}

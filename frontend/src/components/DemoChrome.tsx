@@ -24,7 +24,7 @@ export function DemoChrome({
         DEMO
       </Mono>
       <div
-        className={`bg-card rounded-xl overflow-hidden border border-border w-full min-w-0 -translate-y-0.5 ${
+        className={`bg-card rounded-xl border border-border w-full min-w-0 -translate-y-0.5 overflow-hidden ${
           interactive ? "" : "pointer-events-none select-none"
         }`}
         style={{
@@ -39,7 +39,7 @@ export function DemoChrome({
           </div>
           <Mono className="text-[11px] text-muted-foreground truncate min-w-0 sm:ml-1">{eyebrow}</Mono>
         </div>
-        <div className={padded ? "p-4 sm:p-5 min-h-[280px]" : "min-h-[200px]"}>{children}</div>
+        <div className={padded ? "p-3 sm:p-5 min-h-[280px]" : "min-h-[200px]"}>{children}</div>
       </div>
     </div>
   );
