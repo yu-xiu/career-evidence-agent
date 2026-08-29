@@ -6,7 +6,7 @@ export function PrivacyPage({ setPage }: { setPage: (p: Page) => void }) {
     <LegalDoc eyebrow="LEGAL" title="Privacy policy" updated="Last updated 26 August 2026">
       <LegalSection title="Who this covers">
         <p>
-          This policy describes how DaResume, operated by Darluwin AI Labs, handles information when
+          This policy describes how DaResume, operated by Darluwin AI Labs LLC, handles information when
           you use the product. It is written to match how the product works today, not a longer
           wish list.
         </p>
@@ -35,7 +35,7 @@ export function PrivacyPage({ setPage }: { setPage: (p: Page) => void }) {
           file Experience, generate interview practice, track applications, and bill a paid plan.
         </p>
         <p>
-          Darluwin AI Labs does not sell your content and does not use it to train our own models.
+          Darluwin AI Labs LLC does not sell your content and does not use it to train our own models.
         </p>
       </LegalSection>
 
