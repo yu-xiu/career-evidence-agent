@@ -3,7 +3,7 @@ import { CONTACT_EMAIL } from "../lib/contact";
 
 export function ContactPage() {
   return (
-    <LegalDoc eyebrow="CONTACT" title="Contact" updated="Darluwin AI Labs">
+    <LegalDoc eyebrow="CONTACT" title="Contact" updated="Darluwin AI Labs LLC">
       <LegalSection title="Email">
         <p>Questions about DaResume, billing, or anything else can go to this address.</p>
         <p>
