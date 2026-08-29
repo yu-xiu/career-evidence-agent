@@ -7,7 +7,7 @@ export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
     <LegalDoc eyebrow="LEGAL" title="Terms of use" updated="Last updated 26 August 2026">
       <LegalSection title="These terms">
         <p>
-          DaResume is operated by Darluwin AI Labs. By creating an account or using the product,
+          DaResume is operated by Darluwin AI Labs LLC. By creating an account or using the product,
           you agree to these terms.
         </p>
       </LegalSection>
@@ -41,7 +41,7 @@ export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
           posting you are applying to. Do not upload someone else’s personal data without permission.
         </p>
         <p>
-          You keep the rights to your content. You give Darluwin AI Labs a license to store and
+          You keep the rights to your content. You give Darluwin AI Labs LLC a license to store and
           process it so we can run the product for you.
         </p>
       </LegalSection>
@@ -86,7 +86,7 @@ export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
 
       <LegalSection title="No warranty">
         <p>
-          The service is provided as is. To the extent the law allows, Darluwin AI Labs is not
+          The service is provided as is. To the extent the law allows, Darluwin AI Labs LLC is not
           liable for lost jobs, lost profits, or other indirect loss, and not for a hiring decision
           made by you or by anyone else.
         </p>
