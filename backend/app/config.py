@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,6 +51,18 @@ class Settings(BaseSettings):
     # nothing is merged without an answer, so the cost of setting this a little low is one
     # extra question, and the cost of setting it high is a duplicate.
     duplicate_similarity: float = 0.86
+
+    @field_validator("feedback_from_email", "feedback_to_email", mode="before")
+    @classmethod
+    def _unquote(cls, value: object) -> object:
+        """Drop wrapping quotes.
+
+        A dotenv file strips them, a host dashboard does not, so `"Name <a@b.com>"`
+        reaches Resend with the quotes attached and is rejected as malformed.
+        """
+        if isinstance(value, str):
+            return value.strip().strip('"').strip("'").strip()
+        return value
 
     @property
     def origins(self) -> list[str]:
