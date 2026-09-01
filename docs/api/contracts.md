@@ -19,6 +19,8 @@ OAuth sign-in without a profile returns 403. An empty Auth user with no data may
 
 `GET /account` reads the plan from `subscriptions` and counts `usage_events`. No row means Free, metered over the calendar month. A paid plan is metered over the Stripe period.
 
+`usage` is `{ analysesUsed, analysesLimit, analysesLeft, periodStart }`. `analysesLimit` is null on staff. `analysesLeft` is null whenever nothing is stopping the next run, which covers staff and any deployment with no `STRIPE_SECRET_KEY`. Zero means the next `POST /analyses` will be refused, and the analysis page reads exactly that to show the upgrade card instead of the Run button.
+
 ## Analyses
 
 | Method | Path | What it does |
@@ -40,6 +42,8 @@ jobTitle, jdText, resumeText, resumeLabel?, privacyMode?
 ```
 
 `privacyMode` defaults to true. On a scored run, email, phone, and street address are stripped before extract, evaluate, and ingest.
+
+`POST /analyses` returns **402** when the plan's analyses for this period are used up. The body is `{ detail: { code: "analysis_quota_reached", message, planId, used, limit } }`, and the check runs before the row and before the agent, so nothing is written or billed. It is skipped while `STRIPE_SECRET_KEY` is empty. `POST /analyses/match` is a free lookup and never returns 402.
 
 A rewrite is only for `partial` evidence. A match needs no edit. A gap has no source line, so a rewrite would be invented.
 

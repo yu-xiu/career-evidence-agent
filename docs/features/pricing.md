@@ -34,9 +34,23 @@ Put the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET` and restart the API.
 
 Usage is counted from `usage_events`, one row written after each billable action succeeds: an analysis, a rewrite, a workspace scan, an interview set, an answer score, a prep plan. Reopening a saved run writes nothing. Re-running the same job writes another event.
 
-Limits are not enforced on the routes yet. Account shows the count against the cap, and the count can go past it.
+## The wall
 
-Enforcement should switch on with `STRIPE_SECRET_KEY`, not with a bypass flag. Capping someone at 2 runs while there is no way to pay just breaks the product.
+`POST /analyses` refuses a run the plan does not cover. The check happens before the analysis row is written and before any model call, so a refused run costs nothing and leaves no row in Past analyses.
+
+It answers 402 with `{ code, message, planId, used, limit }`. The analysis page reads that and shows an upgrade card in place, with the resume and job description still in the form. It does not send the person to Pricing: the job they wanted to run is on the page they are standing on, and one of the three cards there is the plan they just ran out of. Free sees Subscribe monthly with the quarterly price as a quieter second line. A paid account over 20 sees Manage subscription instead, because there is no higher tier to sell.
+
+## The count on the analysis page
+
+Next to Run analysis is one line: `1 of 2 analyses left this month`. A paid plan says billing period. An account with no cap says how many it has run and no more.
+
+It comes from `usage.analysesLeft` on `GET /account`, refreshed after every run. At zero the footer row is replaced by the same upgrade card the 402 shows, so nobody has to spend a click to find out they are out. The 402 still guards the race where the count was read a moment too early, and it stays the only thing that actually refuses.
+
+Clicking Subscribe writes the resume, title, job description, file name, and privacy toggle to `sessionStorage` under `daresume.analysisDraft`. Checkout leaves the app, so without that the person pays and comes back to an empty form. The analysis page restores the draft once on mount and deletes it. Set `STRIPE_SUCCESS_URL` to the `/analysis` path so they land back on the form they were filling.
+
+Enforcement follows `STRIPE_SECRET_KEY` rather than a bypass flag. A deployment with no keys never walls anyone, because capping someone at 2 runs while there is no way to pay just breaks the product. Staff has no cap. A lapsed paid plan reads as Free, so it is capped at 2.
+
+The on demand actions (rewrite, workspace scan, interview set, answer score, prep plan) still only record usage. Their Free numbers live on the pricing page but nothing refuses them yet.
 
 ## Staff accounts
 
