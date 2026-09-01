@@ -7,6 +7,15 @@ import type {
   Strength,
 } from "../types";
 
+/**
+ * Demo data for the landing showcase, the feature demos, and the sample JD button.
+ *
+ * Everything here is invented for the demo. No real person, employer, school, or product is
+ * named, and nothing should be added that points at one. The hiring side is "Example Corp"
+ * and the resume side is described by role only, so the showcase reads as a sample rather
+ * than as somebody's history.
+ */
+
 export const STRENGTH_CONFIG: Record<
   Strength,
   { label: string; color: string; bg: string }
@@ -16,18 +25,43 @@ export const STRENGTH_CONFIG: Record<
   missing: { label: "No evidence", color: "#94a3b8", bg: "rgba(148,163,184,0.12)" },
 };
 
+/**
+ * The hero map. Only the first three rows show on a phone, so the order leads with one
+ * strong, one partial, and one gap: all three states are visible before any scrolling.
+ * The footer counts in `EvidencePreview` assume 3 strong, 1 partial, and 2 missing.
+ */
 export const PREVIEW_ROWS: {
   req: string;
   evidence: string | null;
   source: string | null;
   strength: Strength;
 }[] = [
-  { req: "RAG Pipelines", evidence: "AI Tutoring Platform", source: "Project · 2024", strength: "strong" },
-  { req: "LLM Evaluation", evidence: "Prompt Experiment Suite", source: "Project · 2023", strength: "strong" },
-  { req: "Deployment & DevOps", evidence: "Render + Vercel", source: "Multiple projects", strength: "partial" },
-  { req: "Docker / Containers", evidence: null, source: null, strength: "missing" },
-  { req: "Team Leadership", evidence: "Led 4-person eng pod", source: "Synthex · 2022 to 2023", strength: "strong" },
-  { req: "System Design", evidence: null, source: null, strength: "missing" },
+  {
+    req: "RAG pipelines",
+    evidence: "Support assistant over 40k docs",
+    source: "Project · 2024",
+    strength: "strong",
+  },
+  {
+    req: "LLM evaluation",
+    evidence: "Prompt experiments each release",
+    source: "No metric named",
+    strength: "partial",
+  },
+  { req: "Fine-tuning", evidence: null, source: null, strength: "missing" },
+  {
+    req: "Embeddings & vector search",
+    evidence: "pgvector index, tuned top-k",
+    source: "Project · 2024",
+    strength: "strong",
+  },
+  {
+    req: "Production Python",
+    evidence: "Retrieval service",
+    source: "Project · 2023",
+    strength: "strong",
+  },
+  { req: "Kubernetes", evidence: null, source: null, strength: "missing" },
 ];
 
 export const AGENT_STAGES = [
@@ -40,155 +74,155 @@ export const AGENT_STAGES = [
 
 export const STAGE_DELAYS = [350, 900, 720, 840, 740];
 
-export const SAMPLE_JOB_TITLE = "Senior Product Manager, Growth & Monetization";
+export const SAMPLE_JOB_TITLE = "AI Engineer, LLM Applications";
 
-export const SAMPLE_JD = `Senior Product Manager, Growth & Monetization
-Acme Corp · San Francisco, CA (Hybrid)
+export const SAMPLE_JD = `AI Engineer, LLM Applications
+Example Corp · Remote
 
-We're looking for a strategic Senior PM to own our growth and monetization surface. You'll work closely with engineering, design, and data science to define and ship features that move our core revenue metrics.
+We are hiring an AI engineer to own the retrieval and evaluation layer behind our customer facing assistant. You will work with backend, data, and product to ship changes that hold up in production rather than in a notebook.
 
 Requirements:
-• 5+ years of product management experience at a B2B SaaS company
-• Proven track record of shipping 0→1 features and iterating on metrics
-• Strong data literacy: you can write SQL and interpret A/B test results
-• Experience with pricing, packaging, or enterprise sales motions
-• Cross-functional leadership across engineering, design, and GTM teams
-• Excellent written and verbal communication skills
-• Figma proficiency preferred
+• 3+ years of production Python
+• Experience building retrieval augmented generation systems
+• Embeddings and vector search in a shipped product
+• Offline evaluation of model output: datasets, metrics, and a bar for shipping
+• Deploy and operate services in the cloud
+• Fine-tuning or distillation experience
+• Kubernetes in production preferred
 
 Responsibilities:
-• Own the roadmap for growth and monetization
-• Partner with sales and customer success on enterprise customer needs
-• Define and track KPIs for your product area
-• Conduct user research and synthesize insights into product decisions
-• Write crisp PRDs and lead sprint planning`;
+• Own the retrieval pipeline end to end
+• Build the evaluation set the team ships against
+• Keep answer latency and token cost inside budget
+• Review prompt and model changes with product
+• Write up what shipped and why it was better`;
 
 export const ANALYSIS: AnalysisResult = {
   id: "sample",
-  role: "Senior PM, Growth",
-  company: "Acme Corp",
+  role: "AI Engineer, LLM Applications",
+  company: "Example Corp",
   overall: 76,
   analyzedAt: "August 19, 2026",
   summary:
-    "Scored against your resume as written, because that is the only document Acme will read. Leadership and 0→1 delivery come through clearly. Data literacy and experimentation are the weak layer: the resume shows outcomes but never the method behind them.",
+    "Scored against this resume as written, because that is the only document the hiring team will read. Retrieval work and shipping speed come through clearly. Evaluation is the weak layer: the resume shows what shipped but never how anyone knew it was good enough.",
   recommendation:
-    "Lead with Synthex Automations and the +22% ARR launch. Before the technical screen, get SQL and experiment design onto the page, backed by work you actually did rather than new bullets.",
+    "Lead with the support assistant and the retrieval service. Before the technical screen, get evaluation onto the page: the cases, the metric, and the bar, taken from work already done rather than from new bullets.",
   categories: [
-    { label: "Product Leadership", score: 88, count: 3, color: "bg-[#4361ee]" },
-    { label: "Communication", score: 84, count: 1, color: "bg-[#4361ee]" },
-    { label: "Data Literacy", score: 68, count: 2, color: "bg-chart-3" },
-    { label: "Enterprise Experience", score: 62, count: 2, color: "bg-chart-3" },
-    { label: "Technical Tools", score: 48, count: 1, color: "bg-destructive" },
+    { label: "LLM Applications", score: 88, count: 3, color: "bg-[#4361ee]" },
+    { label: "Production Python", score: 84, count: 2, color: "bg-[#4361ee]" },
+    { label: "Evaluation", score: 62, count: 1, color: "bg-chart-3" },
+    { label: "Deploy & Operate", score: 66, count: 1, color: "bg-chart-3" },
+    { label: "Model Training", score: 45, count: 2, color: "bg-destructive" },
   ],
   evidence: [
     {
       status: "match" as EvidenceStatus,
-      requirementLabel: "B2B SaaS tenure",
-      requirement: "5+ years B2B SaaS product management",
-      evidenceLabel: "Synthex",
+      requirementLabel: "Production Python",
+      requirement: "3+ years of production Python",
+      evidenceLabel: "Retrieval service",
       resumeEvidence:
-        '"5 years leading product at Synthex, a B2B workflow tool": tenure and segment both match.',
+        '"Built and shipped a Python retrieval service handling 40k documents": language and production scope both match.',
       confidence: 0.92,
     },
     {
       status: "match" as EvidenceStatus,
-      requirementLabel: "Cross-functional leadership",
-      requirement: "Cross-functional leadership",
-      evidenceLabel: "12-person pod",
+      requirementLabel: "RAG systems",
+      requirement: "Experience building retrieval augmented generation systems",
+      evidenceLabel: "Support assistant",
       resumeEvidence:
-        '"Led 12-person pod across eng, design, and data science teams" names the scope directly.',
-      confidence: 0.88,
-    },
-    {
-      status: "match" as EvidenceStatus,
-      requirementLabel: "0→1 shipping",
-      requirement: "0→1 feature shipping",
-      evidenceLabel: "Synthex Automations",
-      resumeEvidence:
-        '"Launched Synthex Automations from concept to GA in 7 months, +22% ARR": timeline and outcome.',
+        '"Shipped a support assistant grounded in 40k help-center articles" names the pattern directly.',
       confidence: 0.9,
     },
     {
-      status: "partial" as EvidenceStatus,
-      requirementLabel: "Data literacy / SQL",
-      requirement: "Data literacy / SQL",
-      evidenceLabel: "OKR dashboards",
+      status: "match" as EvidenceStatus,
+      requirementLabel: "Embeddings & vector search",
+      requirement: "Embeddings and vector search in a shipped product",
+      evidenceLabel: "pgvector index",
       resumeEvidence:
-        '"Built OKR dashboards in Looker" implies analytics fluency, but SQL is never named.',
+        '"Indexed the corpus with pgvector and tuned top-k retrieval": the stack is on the page, in a product that shipped.',
+      confidence: 0.88,
+    },
+    {
+      status: "partial" as EvidenceStatus,
+      requirementLabel: "Offline evaluation",
+      requirement: "Offline evaluation of model output",
+      evidenceLabel: "Prompt experiments",
+      resumeEvidence:
+        '"Ran prompt experiments before each release" shows iteration, but no dataset, metric, or pass bar is named.',
       confidence: 0.7,
     },
     {
       status: "partial" as EvidenceStatus,
-      requirementLabel: "Enterprise sales",
-      requirement: "Enterprise sales experience",
-      evidenceLabel: "Discovery calls",
-      resumeEvidence: '"Participated in 4 enterprise discovery calls" is exposure, not ownership.',
-      confidence: 0.75,
+      requirementLabel: "Deploy & operate",
+      requirement: "Deploy and operate services in the cloud",
+      evidenceLabel: "Managed platforms",
+      resumeEvidence:
+        '"Deployed on managed platforms" covers hosting, but says nothing about containers, CI, or who carried the pager.',
+      confidence: 0.72,
     },
     {
       status: "gap" as EvidenceStatus,
-      requirementLabel: "Figma proficiency",
-      requirement: "Figma proficiency",
+      requirementLabel: "Fine-tuning",
+      requirement: "Fine-tuning or distillation experience",
       evidenceLabel: "",
       resumeEvidence: "Not mentioned anywhere on the resume.",
       confidence: 0.95,
     },
     {
       status: "gap" as EvidenceStatus,
-      requirementLabel: "A/B testing",
-      requirement: "A/B test result interpretation",
+      requirementLabel: "Kubernetes",
+      requirement: "Kubernetes in production",
       evidenceLabel: "",
-      resumeEvidence:
-        "Metrics outcomes are cited, but no experiment, hypothesis, or decision appears.",
-      confidence: 0.8,
+      resumeEvidence: "No orchestration work appears, in any form.",
+      confidence: 0.85,
     },
   ],
   gaps: [
     {
       priority: "critical" as GapPriority,
-      skill: "SQL / data querying",
+      skill: "Evaluation method",
       impact:
-        "The resume reads as analytics-adjacent through Looker, not self-serve SQL. This team's bar is querying, and interviewers will probe it.",
+        "The resume shows prompt iteration, not measurement. This team screens on how you decide one version is better than another, and an interviewer will push on it early.",
       action:
-        "Name the queries or warehouses you actually touched on the OKR dashboard work, in one bullet.",
+        "Name the cases you scored, the metric, and the bar you shipped against, in one bullet on the assistant work.",
       suggestedProjects: [
-        "Growth funnel SQL notebook: recreate D1/D7 activation queries from Onboarding Redesign using a public dataset",
-        "Personal analytics dashboard (Metabase/Looker Studio) over a sample SaaS event table, publish the repo",
+        "Build a 100 case eval set over a public QA dataset and publish the scoring script",
+        "Write one release decision as a before and after table on that same set",
       ],
     },
     {
       priority: "critical" as GapPriority,
-      skill: "A/B testing methodology",
+      skill: "Fine-tuning and adaptation",
       impact:
-        "The resume states activation outcomes without sample sizing or guardrails, so product judgment reads strong while experiment design reads absent.",
+        "Every model change on the page is a prompt change. The role asks for adaptation of the model itself, so this reads as absent rather than thin.",
       action:
-        "Write up the onboarding redesign as a full experiment case study: hypothesis, primary metric, guardrails, decision.",
+        "This one has to be built, not reworded. Nothing on the resume can stand in for it.",
       suggestedProjects: [
-        "Publish a 1-page experiment teardown of Onboarding Redesign for interview practice",
-        "Run a tiny A/B on a personal landing page and document the analysis end-to-end",
+        "Fine-tune a small open model on a public instruction set and record the before and after scores",
+        "Distill one prompt heavy step into a smaller model and compare cost and latency",
       ],
     },
     {
       priority: "important" as GapPriority,
-      skill: "Enterprise sales motion",
+      skill: "Containers and deploy pipeline",
       impact:
-        "Discovery-call attendance is the only signal on the page. Revenue ownership is what this JD screens for.",
+        "Managed hosting is the only operational signal. The role owns services in the cloud, which is what the screen will test.",
       action:
-        'Promote the Northwind revenue ownership and reframe Synthex discovery as GTM collaboration: "Partnered with AE team on enterprise evaluations."',
+        "Say which part of the deploy path you owned on the retrieval service, and how many services you kept running.",
       suggestedProjects: [
-        "One-pager: enterprise packaging teardown for a fictional B2B tool (tiers + sales objections)",
-        "Mock enterprise discovery notes mapped to a PRD, use as interview leave-behind",
+        "Containerise the retrieval service and put a build and deploy workflow in front of it",
+        "Add health checks and a rollback step, then write the runbook in one page",
       ],
     },
     {
       priority: "minor" as GapPriority,
-      skill: "Figma",
+      skill: "Kubernetes",
       impact:
-        "Preferred only, so the risk is low as long as you can navigate a file on a screen share.",
+        "Preferred only, so the risk is low as long as you can talk through how a deployment and a service relate.",
       action:
-        'Spend 2 hours in Figma, then list it as "Working proficiency" against the onboarding work.',
+        'Run one workload on a local cluster, then list it as "Working knowledge" rather than claiming production use.',
       suggestedProjects: [
-        "Redesign one onboarding screen as a Figma frame and link it from the resume",
+        "Deploy the retrieval service to a local cluster and keep the manifests in the repo",
       ],
     },
   ],
@@ -197,179 +231,98 @@ export const ANALYSIS: AnalysisResult = {
 /**
  * Rewrites for the two partial rows above. Landing page only, so the demo needs no backend.
  *
- * Note what these do not do. The job screens on SQL and neither rewrite claims SQL, because
- * the resume never said it. They sharpen what is there and leave a blank for the rest, which
- * is the whole contract of the tab.
+ * Note what these do not do. The job screens on evaluation and neither rewrite claims a
+ * metric, because the resume never named one. They sharpen what is there and leave a blank
+ * for the rest, which is the whole contract of the tab. The `before` text has to appear
+ * verbatim in `SAMPLE_RESUME`, or the panel reports it as a line it could not place.
  */
 export const SAMPLE_REWRITES: BulletRewrite[] = [
   {
-    requirement: "Data literacy / SQL",
-    requirementLabel: "Data literacy / SQL",
-    before: "Built OKR dashboards in Looker",
-    after: "Built OKR dashboards in Looker, modelling [which metrics] from [which data source]",
-    why: "The job screens on data modelling by name. The original shows the tool but not the work behind the charts.",
-    needsInput: ["the metrics the dashboards tracked", "where the data came from"],
+    requirement: "Offline evaluation of model output",
+    requirementLabel: "Offline evaluation",
+    before: "Ran prompt experiments before each release",
+    after: "Ran prompt experiments before each release, scoring [which cases] on [which metric]",
+    why: "The job screens on evaluation by name. The original shows iteration but not what was measured, or what counted as better.",
+    needsInput: ["the cases you scored against", "the metric you scored them on"],
   },
   {
-    requirement: "Enterprise sales experience",
-    requirementLabel: "Enterprise sales",
-    before: "Participated in 4 enterprise discovery calls",
-    after: "Participated in 4 enterprise discovery calls, owning [what you ran in them]",
-    why: "The job wants ownership in enterprise deals. The original shows attendance without saying what you did there.",
-    needsInput: ["what you owned in those calls"],
+    requirement: "Deploy and operate services in the cloud",
+    requirementLabel: "Deploy & operate",
+    before: "Deployed on managed platforms",
+    after: "Deployed on managed platforms, owning [which part of the deploy path] for [how many services]",
+    why: "The job wants operational ownership. The original names where it ran without saying what you ran or maintained.",
+    needsInput: ["the part of the deploy path you owned", "how many services you kept running"],
   },
 ];
 
-/** Landing showcase only. Lets the Resume Edits tab show a real page without an upload. */
-export const SAMPLE_RESUME = `JANE DOE
-Product Manager
-jane@example.com | San Francisco, CA | linkedin.com/in/jane
+/**
+ * Landing showcase only. Lets the Resume Edits tab show a real page without an upload.
+ * No name, no contact line, and no school or employer brand: this is a sample, and it
+ * should read as one.
+ */
+export const SAMPLE_RESUME = `AI ENGINEER
+Sample resume, not a real person
 
 EXPERIENCE
-Product Manager, Acme Corp                          2021 to 2024
-• Built OKR dashboards in Looker
-• Participated in 4 enterprise discovery calls
-• Ran the weekly release review.
+AI Engineer, B2B software team                      2022 to 2025
+• Shipped a support assistant grounded in 40k help-center articles
+• Built and shipped a Python retrieval service handling 40k documents
+• Indexed the corpus with pgvector and tuned top-k retrieval
+• Ran prompt experiments before each release
+• Deployed on managed platforms
+
+Backend Engineer, analytics team                     2020 to 2022
+• Built ingestion jobs in Python for product event data
+• Wrote the service behind the daily usage report
 
 EDUCATION
-Stanford University
-B.A. Economics
-2017 to 2021
+BSc Computer Science
+2016 to 2020
 
 SKILLS
-Languages: SQL, Looker, Figma
-Tools: product strategy, A/B testing
+Languages: Python, SQL, TypeScript
+Tools: FastAPI, Postgres, pgvector, prompt design
 `;
 
 /** What the evidence agent finds in Experience. Landing page only, so the demo needs no backend. */
 export const AGENT_SUGGESTIONS: GapSuggestion[] = [
   {
-    requirement: "Data literacy / SQL",
+    requirement: "Offline evaluation of model output",
     status: "partial" as EvidenceStatus,
     closest: {
       kind: "project",
-      name: "OKR Dashboard",
-      why: "It is the only saved work where you owned the metric definitions rather than reading someone else's chart.",
+      name: "Support Assistant",
+      why: "It is the only saved work where you compared two versions of an answer and picked one.",
     },
     assessment:
-      "Experience has the dashboard, the real-time KPIs, and the 18% churn drop, so the outcome is covered. What is missing everywhere, resume and Experience both, is any trace of you writing a query.",
+      "Experience has the assistant, the 40k article corpus, and the drop in escalations, so the outcome is covered. What is missing everywhere, resume and Experience both, is the set of cases you judged it on.",
     actions: [
-      "Open the OKR Dashboard entry and write down which tables and warehouses it read from.",
-      "Rebuild one of its metrics as a SQL notebook against a public dataset, and publish it.",
-      "Add the query workflow to the entry so the next resume draft can cite it honestly.",
+      "Open the Support Assistant entry and write down which questions you kept re-testing by hand.",
+      "Turn those questions into a scored eval set, even a small one, and save the script with it.",
+      "Add the metric and the pass bar to the entry so the next resume draft can cite them honestly.",
     ],
   },
   {
-    requirement: "A/B test result interpretation",
-    status: "gap" as EvidenceStatus,
-    closest: {
-      kind: "project",
-      name: "Onboarding Redesign",
-      why: "It already has a funnel analysis and a 34% activation lift, which is an experiment in everything but the write-up.",
-    },
-    assessment:
-      "You have the result but not the method. Nothing in Experience records a hypothesis, a variant, or a ship decision, which is exactly what an interviewer will ask for.",
-    actions: [
-      "Write the redesign up as a one-page teardown: hypothesis, primary metric, guardrails, decision.",
-      "Note the sample size and how long it ran, if you can still find it.",
-    ],
-  },
-  {
-    requirement: "Figma proficiency",
+    requirement: "Fine-tuning or distillation experience",
     status: "gap" as EvidenceStatus,
     closest: null,
     assessment:
-      "Nothing in Experience touches design tooling. This one has to be built rather than surfaced, and it is only a preferred requirement, so it is the last thing to spend time on.",
+      "Nothing in Experience touches training or adapting a model. Every entry works through prompts and retrieval, so this has to be built rather than surfaced.",
     actions: [],
   },
+  {
+    requirement: "Kubernetes in production",
+    status: "gap" as EvidenceStatus,
+    closest: {
+      kind: "project",
+      name: "Retrieval Service",
+      why: "It is the only entry with a deploy story, which is the nearest thing you have to orchestration.",
+    },
+    assessment:
+      "The service ran on a managed platform, so scaling and restarts were somebody else's job. That is honest to say in an interview, and it is only a preferred requirement, so it is the last thing to spend time on.",
+    actions: [
+      "Note in the entry which platform ran it and what you configured yourself.",
+      "Run the same service on a local cluster once, so the vocabulary is yours.",
+    ],
+  },
 ];
-
-export const INTERVIEW_Q = {
-  question:
-    "Walk me through how you'd prioritize a roadmap with three competing demands: the CEO wants a new enterprise feature, sales wants a discount tier, and data shows users churning on onboarding.",
-  followup:
-    "You mentioned using a scoring framework. In practice, how do you handle it when the CEO overrides the framework and pushes for their feature anyway, especially if you believe it's the wrong call?",
-  feedback: {
-    score: 74,
-    verdict:
-      "Strong foundation, with a clear framework applied and tradeoffs named. The answer needs a stakeholder communication plan and a validation step before execution to be interview-ready.",
-    strengths: [
-      "Structured framework applied before jumping to a decision",
-      "Named specific stakeholders and their incentives accurately",
-      "Quantified the churn problem before choosing a direction",
-    ],
-    improve: [
-      "Missing: how you'd communicate the decision back to the CEO with supporting data",
-      "No mention of validating the prioritization with the team or users before committing",
-    ],
-  },
-};
-
-export const MEMORY = {
-  name: "Jane Doe",
-  title: "Senior Product Manager · 7 yrs experience",
-  projects: [
-    {
-      name: "Synthex Automations",
-      role: "Product Lead",
-      year: "2024",
-      tags: ["0→1", "B2B", "Growth"],
-      impact: "+22% ARR, 7-month launch cycle",
-      desc: "Designed and shipped a no-code workflow automation suite. GA with a 12-person cross-functional pod.",
-    },
-    {
-      name: "OKR Dashboard",
-      role: "PM / Analytics",
-      year: "2023",
-      tags: ["Analytics", "Looker", "KPIs"],
-      impact: "−18% churn, adopted by 400+ teams",
-      desc: "Real-time OKR tracking product built from scratch, used by all internal teams and key enterprise accounts.",
-    },
-    {
-      name: "Onboarding Redesign",
-      role: "Product Manager",
-      year: "2022",
-      tags: ["UX", "Activation", "Research"],
-      impact: "+34% D7 activation rate",
-      desc: "Full redesign based on 60 user interviews and funnel analysis. Reduced time-to-value from 11 days to 4.",
-    },
-  ],
-  experience: [
-    {
-      company: "Synthex",
-      title: "Senior Product Manager",
-      period: "2021 to Present",
-      highlights: [
-        "Led cross-functional pod of 12 across eng, design, and data science",
-        "Launched 3 major features, all hitting OKR targets within 2 quarters",
-        "Reduced enterprise churn from 12% to 7% annually",
-      ],
-    },
-    {
-      company: "Northwind Analytics",
-      title: "Product Manager",
-      period: "2019 to 2021",
-      highlights: [
-        "Owned analytics product from 0 to $2M ARR",
-        "Managed roadmap across 4 engineering squads",
-        "Shipped 14 releases in 24 months",
-      ],
-    },
-    {
-      company: "Launchpad Ventures",
-      title: "Associate PM / Strategy",
-      period: "2017 to 2019",
-      highlights: [
-        "Supported portfolio companies on product-market fit",
-        "Conducted 200+ customer discovery interviews",
-        "Built internal tools reducing PM admin load by 40%",
-      ],
-    },
-  ],
-  skills: {
-    Product: ["Roadmapping", "PRDs", "User Research", "Sprint Planning", "OKR Design", "Pricing Strategy"],
-    Data: ["Looker", "Amplitude", "Mixpanel", "A/B Testing", "Funnel Analysis", "Cohort Analysis"],
-    Leadership: ["Cross-functional pods", "Stakeholder management", "Executive alignment", "Hiring & onboarding"],
-    Tools: ["Notion", "Linear", "Figma (basic)", "Confluence", "Productboard", "Jira"],
-  },
-};

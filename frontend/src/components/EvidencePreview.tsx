@@ -20,7 +20,7 @@ export function EvidencePreview() {
             <div className="w-2.5 h-2.5 rounded-full bg-border" />
           </div>
           <Mono className="label-sm text-muted-foreground truncate min-w-0 sm:ml-1">
-            Senior Engineer, AI Platform · Anthropic
+            AI Engineer · sample job description
           </Mono>
         </div>
         <div className="flex items-center gap-1.5 bg-primary/10 px-2 py-0.5 rounded-full shrink-0">

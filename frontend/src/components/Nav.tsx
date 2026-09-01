@@ -186,6 +186,13 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
           </button>
           {open && (
             <div
+              className="fixed inset-x-0 bottom-0 top-[var(--nav-offset)] bg-foreground/15"
+              onClick={() => setOpen(false)}
+              aria-hidden
+            />
+          )}
+          {open && (
+            <div
               role="menu"
               className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 max-h-[calc(100dvh-var(--nav-offset)-1.5rem)] overflow-y-auto rounded-xl border border-border bg-card py-1.5"
               style={{ boxShadow: "0 12px 32px rgba(26,31,54,0.14)" }}

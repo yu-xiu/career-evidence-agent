@@ -34,55 +34,63 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
   return (
     <div className="flex-1 w-full min-w-0 pt-[var(--nav-offset)]">
       <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 pt-10 sm:pt-16 pb-14">
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,46%)_minmax(0,54%)] gap-10 xl:gap-16 items-start min-w-0">
-          <div className="xl:pt-3 min-w-0">
-            <div className="inline-flex items-center gap-2 bg-primary/8 border border-primary/15 px-3 py-1.5 rounded-full mb-6 sm:mb-8">
-              {/* <span className="w-1.5 h-1.5 rounded-full bg-primary" /> */}
-              <Mono className="label-xs text-primary tracking-widest">PROOF, NOT KEYWORDS</Mono>
-            </div>
+        {/* One measure for the whole hero. The headline needs room for two unbroken sentences,
+            and the evidence table truncates its cells under about 600px, so they stack instead
+            of splitting the row between them. */}
+        <div className="max-w-4xl mx-auto min-w-0 text-center">
+          <div className="inline-flex items-center gap-2 bg-primary/8 border border-primary/15 px-3 py-1.5 rounded-full mb-5 sm:mb-6">
+            <Mono className="label-xs text-primary tracking-widest">PROOF, NOT KEYWORDS</Mono>
+          </div>
 
-            <h1
-              className="text-[clamp(2rem,5.5vw,3.25rem)] font-bold leading-[1.12] tracking-tight text-foreground mb-4 break-words max-w-lg"
-              style={{ fontFamily: "var(--font-display)" }}
+          <h1
+            className="text-[clamp(1.8rem,4vw,3rem)] font-bold leading-[1.16] tracking-tight text-balance text-foreground"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            <span className="block">
+              Build a <span className="hero-stronger">role-matched</span> resume.
+            </span>
+            <span className="block">
+              Become a{" "}
+              <span className="hero-stronger" style={{ animationDelay: "0.6s" }}>
+                stronger
+              </span>{" "}
+              candidate.
+            </span>
+          </h1>
+
+          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mt-5 sm:mt-6 max-w-xl mx-auto">
+            Paste a job description. DaResume matches every requirement to the line of your resume
+            that proves it, or marks it as a gap. It never writes experience you do not have.
+          </p>
+
+          <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              onClick={() => setPage("analysis")}
+              className="w-full sm:w-auto justify-center bg-primary text-primary-foreground px-7 py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center gap-2"
+              style={{ boxShadow: "0 2px 12px rgba(79,110,158,0.30)" }}
             >
-              Your experience is{" "}
-              <span className="hero-stronger">stronger</span> than your resume shows.
-            </h1>
-            
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-6 sm:mb-8 max-w-md">
-              Paste a job description. DaResume matches every requirement to the line of your resume
-              that proves it, or marks it as a gap. It never writes experience you do not have.
-            </p>
-
-            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
-              <button
-                type="button"
-                onClick={() => setPage("analysis")}
-                className="w-full sm:w-auto justify-center bg-primary text-primary-foreground px-7 py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center gap-2"
-                style={{ boxShadow: "0 2px 12px rgba(79,110,158,0.30)" }}
-              >
-                Score my resume, free <ArrowRight size={15} />
-              </button>
-              <button type="button" onClick={showSample} className={SAMPLE_LINK}>
-                See a sample analysis
-              </button>
-            </div>
-
-            <Mono className="label-sm text-muted-foreground block mt-4">
-              No credit card. 2 analyses free every month.
-            </Mono>
+              Score my resume, free <ArrowRight size={15} />
+            </button>
+            <button type="button" onClick={showSample} className={SAMPLE_LINK}>
+              See a sample analysis
+            </button>
           </div>
 
-          <div className="min-w-0 w-full xl:pt-1">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 min-w-0">
-              <Mono className="label-xs text-muted-foreground tracking-widest">SAMPLE EVIDENCE MAP</Mono>
-              <Mono className="label-xs text-muted-foreground">
-                sample resume + JD
-              </Mono>
-            </div>
-            <EvidencePreview />
-          </div>
+          <Mono className="label-sm text-muted-foreground block mt-4">
+            No credit card. 2 analyses free every month.
+          </Mono>
         </div>
+
+        <figure className="min-w-0 w-full mt-10 sm:mt-12">
+          <figcaption className="flex flex-wrap items-center justify-between gap-2 mb-3 min-w-0">
+            <Mono className="label-xs text-muted-foreground tracking-widest">SAMPLE EVIDENCE MAP</Mono>
+            <Mono className="hidden sm:block label-xs text-muted-foreground">
+              sample resume + JD
+            </Mono>
+          </figcaption>
+          <EvidencePreview />
+        </figure>
       </section>
 
       <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 border-t border-border py-8 sm:py-10">

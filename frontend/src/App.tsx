@@ -25,6 +25,7 @@ import { PricingPage } from "./pages/PricingPage";
 import { ContactPage } from "./pages/ContactPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { TermsPage } from "./pages/TermsPage";
+import { FeedbackWidget } from "./components/FeedbackWidget";
 import { getFeature } from "./data/features";
 import type { Page, PlanId } from "./types";
 import type { PaidPlanId } from "./lib/billing";
@@ -77,7 +78,8 @@ export default function App() {
     if (!isPublicPage(route.page) && !authed) {
       pendingRoute.current = route;
       setAuthNotice(null);
-      setAuthMode("signin");
+      // Guest has no session yet, so the default ask is to create an account.
+      setAuthMode("signup");
       return;
     }
     applyRoute(route);
@@ -90,7 +92,7 @@ export default function App() {
       if (!isPublicPage(route.page) && !userRef.current) {
         pendingRoute.current = route;
         setAuthNotice(null);
-        setAuthMode("signin");
+        setAuthMode("signup");
         setPage("landing");
         setAnalysisId(undefined);
         setFeatureSlug(undefined);
@@ -121,7 +123,7 @@ export default function App() {
           } else {
             pendingRoute.current = route;
             setAuthNotice(null);
-            setAuthMode("signin");
+            setAuthMode("signup");
           }
           return;
         }
@@ -264,6 +266,19 @@ export default function App() {
       </div>
 
       <Footer page={page} setPage={requireAuth} />
+
+      <FeedbackWidget
+        pageLabel={
+          page === "features" && featureSlug
+            ? `features/${featureSlug}`
+            : page === "analysis" && analysisId
+              ? `analysis/${analysisId}`
+              : page === "interview" && applicationId
+                ? `interview/${applicationId}`
+                : page
+        }
+        replyEmail={user?.email}
+      />
 
       {authMode && (
         <AuthModal

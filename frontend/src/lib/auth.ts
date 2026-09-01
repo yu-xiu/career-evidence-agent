@@ -11,6 +11,9 @@ export type AuthUser = {
 export type OAuthIntent = "signin" | "signup";
 
 const OAUTH_INTENT_KEY = "daresume_oauth_intent";
+const OAUTH_INTENT_PARAM = "auth_intent";
+/** A stash older than this belongs to an attempt the person walked away from. */
+const OAUTH_INTENT_TTL_MS = 10 * 60 * 1000;
 
 function toUser(session: Session | null): AuthUser | null {
   if (!session?.user) return null;
@@ -35,14 +38,53 @@ function isOAuthSession(session: Session): boolean {
   return provider !== "email";
 }
 
-export function stashOAuthIntent(intent: OAuthIntent) {
-  sessionStorage.setItem(OAUTH_INTENT_KEY, intent);
+function asIntent(value: string | null | undefined): OAuthIntent | null {
+  return value === "signin" || value === "signup" ? value : null;
 }
 
-export function consumeOAuthIntent(): OAuthIntent | null {
-  const value = sessionStorage.getItem(OAUTH_INTENT_KEY);
-  sessionStorage.removeItem(OAUTH_INTENT_KEY);
-  return value === "signin" || value === "signup" ? value : null;
+/**
+ * Second copy of the intent, for the case where the provider strips the query
+ * off the callback. localStorage rather than sessionStorage, because the
+ * callback can land in a tab that never saw the click.
+ */
+function stashOAuthIntent(intent: OAuthIntent) {
+  localStorage.setItem(OAUTH_INTENT_KEY, JSON.stringify({ intent, at: Date.now() }));
+}
+
+function clearStashedIntent() {
+  localStorage.removeItem(OAUTH_INTENT_KEY);
+}
+
+function readStashedIntent(): OAuthIntent | null {
+  const raw = localStorage.getItem(OAUTH_INTENT_KEY);
+  if (!raw) return null;
+  try {
+    const stash = JSON.parse(raw) as { intent?: string; at?: number };
+    if (typeof stash.at !== "number" || Date.now() - stash.at > OAUTH_INTENT_TTL_MS) return null;
+    return asIntent(stash.intent);
+  } catch {
+    return null;
+  }
+}
+
+function takeIntentFromUrl(): OAuthIntent | null {
+  const url = new URL(window.location.href);
+  const intent = asIntent(url.searchParams.get(OAUTH_INTENT_PARAM));
+  if (!intent) return null;
+  url.searchParams.delete(OAUTH_INTENT_PARAM);
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  return intent;
+}
+
+// Read at module load, which is before supabase-js exchanges the callback URL
+// for a session and rewrites the address bar.
+let urlIntent = takeIntentFromUrl();
+
+function consumeOAuthIntent(): OAuthIntent | null {
+  const intent = urlIntent ?? readStashedIntent();
+  urlIntent = null;
+  clearStashedIntent();
+  return intent;
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
@@ -67,7 +109,9 @@ const rejectedUsers = new Set<string>();
  *
  * An intent is only present on the redirect back from Google / GitHub. "signup"
  * writes the profile row; "signin" requires one to already exist, otherwise the
- * session is thrown away.
+ * session is thrown away. Losing the intent means neither call is made, so the
+ * person ends up signed in with no profile row. That is why it travels on the
+ * callback URL and not only in storage.
  */
 export function startAuthWatcher(handlers: {
   onUser: (user: AuthUser | null) => void;
@@ -85,11 +129,19 @@ export function startAuthWatcher(handlers: {
       return;
     }
 
+    // Email sign in must not reach the check below, or getSession/signOut inside
+    // this callback deadlocks and the modal stays on "Please wait". Reading the
+    // provider first also stops an email session from consuming an intent that a
+    // Google/GitHub callback still has to read.
+    if (!isOAuthSession(session)) {
+      handlers.onUser(toUser(session));
+      return;
+    }
+
+    // No intent means a stored session is being restored rather than a provider
+    // sending someone back, so there is nothing to rule on.
     const intent = consumeOAuthIntent();
-    // A leftover Google/GitHub click can leave intent in sessionStorage. Email
-    // sign in must not go through that check, or getSession/signOut inside this
-    // callback deadlocks and the modal stays on "Please wait".
-    if (!intent || !isOAuthSession(session)) {
+    if (!intent) {
       handlers.onUser(toUser(session));
       return;
     }

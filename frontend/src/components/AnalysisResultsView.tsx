@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -63,6 +63,7 @@ type AnalysisResultsViewProps = {
 export function AnalysisResultsView({ data, setPage, showcase = false }: AnalysisResultsViewProps) {
   const [tab, setTab] = useState<AnalysisTab>("match");
   const [mounted, setMounted] = useState(false);
+  const tabStripRef = useRef<HTMLDivElement>(null);
   const result = data;
 
   // Kept here, not in the tab panels. Switching tabs unmounts the panel, and those two
@@ -104,6 +105,19 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
     }, 4000);
     return () => window.clearInterval(id);
   }, [showcase]);
+
+  // Keep the active tab button in the strip, especially on phones where five labels
+  // do not fit and the auto-rotate would otherwise leave Skill Gaps / Agent off-screen.
+  // Scroll the strip itself rather than scrollIntoView, so the landing page does not jump.
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    if (!strip) return;
+    const active = strip.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
+    if (!active) return;
+    const left = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollTo({ left: Math.max(0, left), behavior: reduce ? "auto" : "smooth" });
+  }, [tab]);
 
   const evidence = useMemo(() => {
     if (!showcase) return result.evidence;
@@ -152,12 +166,14 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
       </div>
 
       <div
+        ref={tabStripRef}
         className={`flex gap-1 ${showcase ? "mb-5" : "mb-8"} bg-muted p-1 rounded-lg w-full max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]`}
       >
         {TABS.map((t) => (
           <button
             type="button"
             key={t.id}
+            data-tab={t.id}
             onClick={() => setTab(t.id)}
             className={`px-2.5 sm:px-4 py-1.5 sm:py-2 label-sm sm:text-sm rounded-md whitespace-nowrap shrink-0 transition-all ${
               tab === t.id

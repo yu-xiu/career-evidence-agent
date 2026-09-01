@@ -50,7 +50,7 @@ export function Footer({ page, setPage }: FooterProps) {
           </a>
         </nav>
         <p
-          className="label-xs text-muted-foreground tracking-widest"
+          className="label-xs text-muted-foreground sm:tracking-widest"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           DaResume is operated by Darluwin AI Labs LLC

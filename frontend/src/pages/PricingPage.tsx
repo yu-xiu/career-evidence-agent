@@ -79,12 +79,20 @@ function PlanCard({
         <Display className="text-[2rem] font-bold leading-none text-foreground">{price}</Display>
         <span className="text-sm text-muted-foreground">{period}</span>
       </div>
-      <p className="text-xs text-muted-foreground mb-6 min-h-[2.5rem]">{aside ?? "\u00a0"}</p>
+      {/* The cards only sit in a row at lg, so the height reservations that keep the three
+          columns aligned would just be dead space on a stacked phone layout. */}
+      <p
+        className={`text-xs text-muted-foreground mb-6 lg:min-h-[2.5rem] ${
+          aside ? "" : "hidden lg:block"
+        }`}
+      >
+        {aside ?? "\u00a0"}
+      </p>
       <ul className="flex-1 mb-8">
         {items.map((item) => (
           <li
             key={item}
-            className="flex gap-2.5 text-sm text-foreground leading-snug min-h-[2rem] items-start py-1"
+            className="flex gap-2.5 text-sm text-foreground leading-snug lg:min-h-[2rem] items-start py-1"
           >
             <Check size={15} className="text-strong shrink-0 mt-0.5" />
             <span>{item}</span>

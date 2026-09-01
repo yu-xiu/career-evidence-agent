@@ -1,4 +1,4 @@
-import { BookOpen, Brain, FolderSearch, Mic, PenLine, Target } from "lucide-react";
+import { ArrowRight, BookOpen, Brain, FolderSearch, Mic, PenLine, Target } from "lucide-react";
 import { PageShell } from "../components/PageShell";
 import { Display, Mono } from "../components/Typography";
 import { FEATURES, type FeatureSlug } from "../data/features";
@@ -12,8 +12,7 @@ const ICONS: Record<FeatureSlug, typeof Brain> = {
   interview: Mic,
 };
 
-const CARD_SHADOW =
-  "shadow-[0_2px_12px_rgba(26,31,54,0.05)] hover:shadow-[0_14px_32px_rgba(26,31,54,0.12)]";
+const CARD_SHADOW = "shadow-[0_2px_12px_rgba(26,31,54,0.05)]";
 
 export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureSlug) => void }) {
   return (
@@ -37,7 +36,7 @@ export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureS
               type="button"
               key={f.slug}
               onClick={() => onOpenFeature(f.slug)}
-              className={`bg-card rounded-xl border border-border p-6 sm:p-7 text-left min-w-0 flex flex-col group cursor-pointer ${CARD_SHADOW} hover:border-primary/25 hover:-translate-y-1.5 transition-[transform,box-shadow,border-color] duration-200 ease-out motion-reduce:transition-colors motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-[0_2px_12px_rgba(26,31,54,0.05)]`}
+              className={`bg-card rounded-xl border border-border p-6 sm:p-7 text-left min-w-0 flex flex-col group cursor-pointer ${CARD_SHADOW}`}
             >
               <div className="flex items-center justify-between mb-6">
                 <Mono className="label-sm text-muted-foreground">{f.num}</Mono>
@@ -49,9 +48,10 @@ export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureS
                 {f.title}
               </Display>
               <p className="text-sm text-muted-foreground leading-relaxed flex-1">{f.blurb}</p>
-              <Mono className="label-xs text-primary tracking-widest mt-6 opacity-0 group-hover:opacity-100 transition-opacity">
-                OPEN →
-              </Mono>
+              <span className="mt-6 inline-flex items-center gap-1.5 self-start rounded-lg border border-primary/25 bg-primary/8 px-3.5 py-2 text-sm font-semibold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+                More details
+                <ArrowRight size={14} className="shrink-0" />
+              </span>
             </button>
           );
         })}

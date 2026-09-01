@@ -49,14 +49,14 @@ function AnalysisWalkthrough({ pause }: { pause: boolean }) {
           <div className="rounded-md border border-border bg-card px-3 py-2 mb-3 flex items-center gap-2">
             <div className="w-7 h-7 rounded bg-primary/10 shrink-0" />
             <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">jane-doe.pdf</p>
+              <p className="text-sm font-medium text-foreground truncate">resume.pdf</p>
               <Mono className="label-xs text-muted-foreground">Resume · 2 pages</Mono>
             </div>
           </div>
           <div className="rounded-md border border-border bg-card px-3 py-2 h-[88px]">
             <Mono className="label-xs text-muted-foreground tracking-widest block mb-1">JOB DESCRIPTION</Mono>
             <p className="text-xs text-foreground leading-relaxed">
-              Senior Engineer, AI Platform. RAG pipelines, LLM evaluation, and production deploys.
+              AI Engineer, LLM Applications. RAG pipelines, LLM evaluation, and production deploys.
             </p>
           </div>
         </div>
@@ -101,11 +101,7 @@ function AnalysisWalkthrough({ pause }: { pause: boolean }) {
               <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">JOB MATCH</Mono>
               <Display className="text-[2.5rem] font-bold leading-none text-foreground">76%</Display>
               <p className="text-xs text-muted-foreground mt-2 mb-4">Resume only. Nothing invented.</p>
-              {[
-                { label: "Product Leadership", score: 88 },
-                { label: "Data Literacy", score: 68 },
-                { label: "Enterprise", score: 62 },
-              ].map((row) => (
+              {ANALYSIS.categories.slice(0, 3).map((row) => (
                 <div key={row.label} className="mb-2">
                   <div className="flex justify-between gap-2 mb-1">
                     <span className="label-sm text-foreground">{row.label}</span>
@@ -184,9 +180,9 @@ function EditsWalkthrough({ pause }: { pause: boolean }) {
       <Hot on={step === 0 || step === 2}>
         <div className="rounded-lg border border-border bg-card p-4">
           <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">THIS VERSION OF THE PAGE</Mono>
-          <p className="text-sm text-foreground leading-relaxed mb-2">Product Manager, Acme Corp</p>
+          <p className="text-sm text-foreground leading-relaxed mb-2">AI Engineer, B2B software team</p>
           <p className="text-sm leading-relaxed rounded px-1.5 py-1">{kept ? item.after : item.before}</p>
-          <p className="text-sm text-muted-foreground/70 mt-2">Participated in 4 enterprise discovery calls</p>
+          <p className="text-sm text-muted-foreground/70 mt-2">{SAMPLE_REWRITES[1].before}</p>
         </div>
       </Hot>
       <Hot on={step === 1}>
@@ -213,9 +209,9 @@ function AppliedWalkthrough({ pause }: { pause: boolean }) {
   const step = useCycle(3, STEP_MS, pause);
   const statuses = ["Saved", "Applied", "Phone screen"] as const;
   const rows = [
-    { company: "Anthropic", role: "Senior Engineer, AI Platform", live: true },
-    { company: "Acme Corp", role: "Senior PM, Growth", live: false },
-    { company: "Northwind", role: "Staff Product Manager", live: false },
+    { company: "Example Corp", role: "AI Engineer, LLM Applications", live: true },
+    { company: "Sample Labs", role: "ML Engineer, Retrieval", live: false },
+    { company: "Demo Systems", role: "Backend Engineer, AI Platform", live: false },
   ];
 
   return (
@@ -244,9 +240,16 @@ function AppliedWalkthrough({ pause }: { pause: boolean }) {
 function ExperienceWalkthrough({ pause }: { pause: boolean }) {
   const step = useCycle(4, 900, pause);
   const existing = [
-    { title: "Acme Corp", role: "Product Manager", dates: "2021 to 2024" },
-    { title: "Synthex", role: "Engineer", dates: "2019 to 2021" },
+    { title: "B2B software team", role: "AI Engineer", dates: "2022 to 2025" },
+    { title: "Analytics team", role: "Backend Engineer", dates: "2020 to 2022" },
   ];
+  /** The entry the walkthrough types in, shown once in the form and again as a saved card. */
+  const entry = {
+    company: "Example Corp",
+    title: "AI Engineer",
+    period: "2025 to Present",
+    highlight: "Shipped the retrieval layer behind the support assistant.",
+  };
   const filled = step >= 2;
 
   return (
@@ -254,9 +257,11 @@ function ExperienceWalkthrough({ pause }: { pause: boolean }) {
       {step === 3 && (
         <Hot on>
           <div className="rounded-lg border border-border bg-card px-4 py-3">
-            <p className="text-sm font-medium text-foreground">Northwind Labs</p>
-            <p className="text-xs text-muted-foreground">Staff PM · 2024 to Present</p>
-            <p className="text-xs text-foreground mt-1.5">Shipped the retrieval layer for the tutoring product.</p>
+            <p className="text-sm font-medium text-foreground">{entry.company}</p>
+            <p className="text-xs text-muted-foreground">
+              {entry.title} · {entry.period}
+            </p>
+            <p className="text-xs text-foreground mt-1.5">{entry.highlight}</p>
           </div>
         </Hot>
       )}
@@ -284,19 +289,19 @@ function ExperienceWalkthrough({ pause }: { pause: boolean }) {
               <span className="px-3 py-1 text-xs rounded-md text-muted-foreground">Project</span>
             </div>
             <div className="h-9 bg-muted/40 border border-border rounded-lg px-3 flex items-center text-sm">
-              {filled ? "Northwind Labs" : <span className="text-muted-foreground/40">Company</span>}
+              {filled ? entry.company : <span className="text-muted-foreground/40">Company</span>}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="h-9 bg-muted/40 border border-border rounded-lg px-3 flex items-center text-sm">
-                {filled ? "Staff PM" : <span className="text-muted-foreground/40">Job title</span>}
+                {filled ? entry.title : <span className="text-muted-foreground/40">Job title</span>}
               </div>
               <div className="h-9 bg-muted/40 border border-border rounded-lg px-3 flex items-center text-sm">
-                {filled ? "2024 to Present" : <span className="text-muted-foreground/40">Period</span>}
+                {filled ? entry.period : <span className="text-muted-foreground/40">Period</span>}
               </div>
             </div>
             <div className="h-16 bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm">
               {filled ? (
-                "Shipped the retrieval layer for the tutoring product."
+                entry.highlight
               ) : (
                 <span className="text-muted-foreground/40">One highlight per line</span>
               )}
@@ -385,9 +390,10 @@ function AgentWalkthrough({ pause }: { pause: boolean }) {
             <Mono className="label-xs text-primary tracking-widest block mb-1.5">
               CLOSEST IN EXPERIENCE · PROJECT
             </Mono>
-            <p className="text-sm font-medium text-foreground">AI Tutoring Platform</p>
+            <p className="text-sm font-medium text-foreground">Support Assistant</p>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              Experience already has a retrieval layer and a production deploy. The resume never named Docker.
+              Experience already has the assistant and its corpus. The resume never named the cases you
+              judged it on.
             </p>
           </div>
         </Hot>
