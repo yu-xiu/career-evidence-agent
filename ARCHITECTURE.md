@@ -194,7 +194,11 @@ A scored run fans out into many model calls. Totals land in `analyses.token_usag
 
 On demand tabs stay off the graph so a person who never opens them is not billed for them.
 
-Account shows analyses used against the plan cap. Free and staff count from the first of the UTC month. A paid plan counts from `subscriptions.current_period_start`. Product routes do not reject a request that is over the cap. `confidence_threshold` and `premium_model` remain in settings and are unused.
+Account shows analyses used against the plan cap. Free and staff count from the first of the UTC month. A paid plan counts from `subscriptions.current_period_start`. `confidence_threshold` and `premium_model` remain in settings and are unused.
+
+`POST /analyses` is the one metered route that refuses. `entitlements.require_analysis` runs before the row is inserted and before any model call, so a refused run costs nothing and never lands in history. It answers 402 with `{ code, message, planId, used, limit }`, which is what lets the analysis page offer the upgrade next to the job that was blocked. Rewrites, workspace scan, interview, and the prep plan still record usage without a cap.
+
+`entitlements.Quota.left` is the single verdict. It is null when nothing is counting, which covers staff and any deployment with an empty `STRIPE_SECRET_KEY`, because a cap with no way to pay is a broken product. `reached` is `left == 0`. `GET /account` publishes the same number as `usage.analysesLeft`, so the count the analysis page shows next to Run and the refusal the route hands back can never disagree.
 
 ## Database design
 
@@ -291,5 +295,5 @@ These are product rules, not style nits. A change that violates one is a bug.
 - SSE live agent trace, and a results view for the stored `trace` list
 - Account export
 - Password reset as a first class flow
-- Quota enforcement on product routes (Account can show a count past the cap)
+- Quota enforcement on the on demand routes (rewrite, scan, interview, prep plan). Only `POST /analyses` refuses today
 - A paid model tier (`premium_model` / `tier=max` has no caller)
