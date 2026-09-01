@@ -39,7 +39,7 @@ export function DuplicateReview({
     >
       <div className="flex items-center gap-2 mb-1.5">
         <Layers size={13} className="text-amber-600 shrink-0" />
-        <Mono className="text-[10px] text-amber-700 tracking-widest">NEEDS YOUR CALL</Mono>
+        <Mono className="label-xs text-amber-700 tracking-widest">NEEDS YOUR CALL</Mono>
       </div>
       <Display className="text-xl font-bold block text-foreground">
         {items.length === 1
@@ -104,7 +104,7 @@ function DuplicateCard({
           type="button"
           disabled={busy}
           onClick={() => act("merge")}
-          className="flex items-center gap-1.5 text-[11px] bg-primary text-primary-foreground px-3.5 py-2 rounded-lg font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50"
+          className="flex items-center gap-1.5 label-sm bg-primary text-primary-foreground px-3.5 py-2 rounded-lg font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           <GitMerge size={12} />
@@ -115,7 +115,7 @@ function DuplicateCard({
           type="button"
           disabled={busy}
           onClick={() => act("keep")}
-          className="flex items-center gap-1.5 text-[11px] border border-border bg-card px-3.5 py-2 rounded-lg text-foreground hover:bg-muted/50 transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 label-sm border border-border bg-card px-3.5 py-2 rounded-lg text-foreground hover:bg-muted/50 transition-colors disabled:opacity-50"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           <Layers size={12} />
@@ -125,13 +125,13 @@ function DuplicateCard({
           type="button"
           disabled={busy}
           onClick={() => act("discard")}
-          className="flex items-center gap-1.5 text-[11px] px-3.5 py-2 rounded-lg text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 label-sm px-3.5 py-2 rounded-lg text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           <Trash2 size={12} />
           DISCARD
         </button>
-        <Mono className="text-[10px] text-muted-foreground ml-auto hidden sm:block">
+        <Mono className="label-xs text-muted-foreground ml-auto hidden sm:block">
           {Math.round(item.similarity * 100)}% similar
         </Mono>
       </div>
@@ -154,12 +154,12 @@ function Side({
 }) {
   return (
     <div className="min-w-0">
-      <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+      <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">
         {eyebrow}
       </Mono>
       <p className="text-sm text-foreground font-medium break-words">{title}</p>
       {subtitle && (
-        <Mono className="text-[10px] text-muted-foreground/70 block mt-1">{subtitle}</Mono>
+        <Mono className="label-xs text-muted-foreground/70 block mt-1">{subtitle}</Mono>
       )}
       <ul className="mt-2.5 space-y-1.5">
         {body.map((line, i) => {

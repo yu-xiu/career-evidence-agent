@@ -256,7 +256,7 @@ export function RewritePanel({
               </div>
               <Display className="text-xl font-bold text-foreground block mb-1">Hang tight.</Display>
               <p className="text-sm text-foreground/80">Rewriting lines on your resume</p>
-              <Mono className="text-[11px] text-muted-foreground block mt-2">
+              <Mono className="label-sm text-muted-foreground block mt-2">
                 This usually takes a few seconds
               </Mono>
             </div>
@@ -309,12 +309,12 @@ export function RewritePanel({
             <>
               {!showcase && (
                 <div className="flex items-baseline justify-between gap-3 px-0.5">
-                  <Mono className="text-[10px] text-muted-foreground tracking-widest">
+                  <Mono className="label-xs text-muted-foreground tracking-widest">
                     {current
                       ? `SUGGESTION ${reviewedCount + 1} OF ${rewrites.length}`
                       : "CAUGHT UP"}
                   </Mono>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="label-sm text-muted-foreground">
                     {(draft.kept ?? []).length} kept · {(draft.passed ?? []).length} passed
                   </p>
                 </div>
@@ -426,7 +426,7 @@ function LiveResume({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
         <div>
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-0.5">
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-0.5">
             YOUR RESUME
           </Mono>
           <p className="text-xs text-muted-foreground">
@@ -440,7 +440,7 @@ function LiveResume({
             <button
               type="button"
               onClick={() => printResume(stem, printHtml || html)}
-              className="flex items-center gap-1.5 text-[11px] bg-primary text-primary-foreground px-3 py-1.5 rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+              className="flex items-center gap-1.5 label-sm bg-primary text-primary-foreground px-3 py-1.5 rounded-lg font-semibold hover:bg-primary/90 transition-colors"
               style={{ fontFamily: "var(--font-mono)" }}
             >
               <FileText size={12} />
@@ -449,7 +449,7 @@ function LiveResume({
             <button
               type="button"
               onClick={() => downloadTextFile(`${stem}.txt`, plain)}
-              className="flex items-center gap-1.5 text-[11px] border border-border bg-card px-3 py-1.5 rounded-lg text-foreground hover:bg-muted/50 transition-colors"
+              className="flex items-center gap-1.5 label-sm border border-border bg-card px-3 py-1.5 rounded-lg text-foreground hover:bg-muted/50 transition-colors"
               style={{ fontFamily: "var(--font-mono)" }}
             >
               <Download size={12} />
@@ -522,7 +522,7 @@ function RewriteCard({
       style={{ boxShadow: CARD_SHADOW }}
     >
       <div className="mb-3 pb-3 border-b border-border/60 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
           WHERE THIS HELPS
         </Mono>
         <Display className="text-base font-bold text-foreground block leading-snug break-words">
@@ -532,11 +532,11 @@ function RewriteCard({
 
       <div className="space-y-3">
         <div className="min-w-0">
-          <Mono className="text-[10px] text-muted-foreground/70 block mb-1">NOW</Mono>
+          <Mono className="label-xs text-muted-foreground/70 block mb-1">NOW</Mono>
           <p className="text-sm text-muted-foreground leading-relaxed break-words">{item.before}</p>
         </div>
         <div className="rounded-lg border border-primary/20 bg-primary/[0.06] px-3 py-2.5 min-w-0">
-          <Mono className="text-[10px] text-primary tracking-widest block mb-1.5">NEW</Mono>
+          <Mono className="label-xs text-primary tracking-widest block mb-1.5">NEW</Mono>
           <p className="text-[15px] text-foreground font-medium leading-loose break-words min-w-0">
             {parts.map((part, i) =>
               part.blank ? (
@@ -582,7 +582,7 @@ function RewriteCard({
         <button
           type="button"
           onClick={onKeep}
-          className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border border-strong/40 bg-strong/10 text-strong hover:bg-strong/15 transition-colors"
+          className="flex items-center gap-1.5 label-sm px-3 py-1.5 rounded-lg border border-strong/40 bg-strong/10 text-strong hover:bg-strong/15 transition-colors"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           <Check size={12} />
@@ -591,7 +591,7 @@ function RewriteCard({
         <button
           type="button"
           onClick={onPass}
-          className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-1.5 label-sm px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted/50 transition-colors"
           style={{ fontFamily: "var(--font-mono)" }}
         >
           <X size={12} />
@@ -607,7 +607,7 @@ function RewriteCard({
           {copied ? <Check size={12} className="text-strong" /> : <Copy size={12} />}
         </button>
         {blanksLeft > 0 && !compact && (
-          <p className="text-[11px] text-chart-3 leading-snug">
+          <p className="label-sm text-chart-3 leading-snug">
             Empty blanks stay as brackets on the left.
           </p>
         )}
@@ -631,7 +631,7 @@ function ReviewedList({
   if (rows.length === 0) return null;
   return (
     <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5">
-      <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">REVIEWED</Mono>
+      <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">REVIEWED</Mono>
       <ul className="space-y-1.5">
         {rows.map((item) => {
           const wasKept = kept.includes(item.before);
@@ -647,7 +647,7 @@ function ReviewedList({
               <button
                 type="button"
                 onClick={() => onUndo(item.before)}
-                className="text-[10px] text-muted-foreground hover:text-foreground shrink-0"
+                className="label-xs text-muted-foreground hover:text-foreground shrink-0"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
                 UNDO

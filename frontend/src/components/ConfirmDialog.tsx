@@ -53,7 +53,7 @@ export function ConfirmDialog({
         <div className="px-6 pt-6">
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle size={13} className="text-destructive shrink-0" />
-            <Mono className="text-[10px] text-muted-foreground tracking-widest">{eyebrow}</Mono>
+            <Mono className="label-xs text-muted-foreground tracking-widest">{eyebrow}</Mono>
           </div>
           <Display id={titleId} className="text-xl font-bold block text-foreground break-words">
             {title}

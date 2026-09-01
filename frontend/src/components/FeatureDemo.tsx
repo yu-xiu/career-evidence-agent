@@ -45,16 +45,16 @@ function AnalysisWalkthrough({ pause }: { pause: boolean }) {
     <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-stretch min-h-[260px]">
       <Hot on={step === 0} className="h-full">
         <div className="rounded-lg border border-border bg-muted/30 p-4 h-full">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">INPUT</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">INPUT</Mono>
           <div className="rounded-md border border-border bg-card px-3 py-2 mb-3 flex items-center gap-2">
             <div className="w-7 h-7 rounded bg-primary/10 shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate">jane-doe.pdf</p>
-              <Mono className="text-[10px] text-muted-foreground">Resume · 2 pages</Mono>
+              <Mono className="label-xs text-muted-foreground">Resume · 2 pages</Mono>
             </div>
           </div>
           <div className="rounded-md border border-border bg-card px-3 py-2 h-[88px]">
-            <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1">JOB DESCRIPTION</Mono>
+            <Mono className="label-xs text-muted-foreground tracking-widest block mb-1">JOB DESCRIPTION</Mono>
             <p className="text-xs text-foreground leading-relaxed">
               Senior Engineer, AI Platform. RAG pipelines, LLM evaluation, and production deploys.
             </p>
@@ -70,7 +70,7 @@ function AnalysisWalkthrough({ pause }: { pause: boolean }) {
                 <div className="w-7 h-7 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
                   <Brain size={14} className="text-primary" />
                 </div>
-                <Mono className="text-[10px] text-primary tracking-widest">ANALYSIS IN PROGRESS</Mono>
+                <Mono className="label-xs text-primary tracking-widest">ANALYSIS IN PROGRESS</Mono>
               </div>
               <div className="space-y-2">
                 {AGENT_STAGES.map((label, i) => {
@@ -98,7 +98,7 @@ function AnalysisWalkthrough({ pause }: { pause: boolean }) {
             </div>
           ) : (
             <div className="h-full flex flex-col justify-center">
-              <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">JOB MATCH</Mono>
+              <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">JOB MATCH</Mono>
               <Display className="text-[2.5rem] font-bold leading-none text-foreground">76%</Display>
               <p className="text-xs text-muted-foreground mt-2 mb-4">Resume only. Nothing invented.</p>
               {[
@@ -108,8 +108,8 @@ function AnalysisWalkthrough({ pause }: { pause: boolean }) {
               ].map((row) => (
                 <div key={row.label} className="mb-2">
                   <div className="flex justify-between gap-2 mb-1">
-                    <span className="text-[11px] text-foreground">{row.label}</span>
-                    <Mono className="text-[10px] text-muted-foreground">{row.score}%</Mono>
+                    <span className="label-sm text-foreground">{row.label}</span>
+                    <Mono className="label-xs text-muted-foreground">{row.score}%</Mono>
                   </div>
                   <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                     <div
@@ -144,9 +144,9 @@ function EvidenceWalkthrough({ pause }: { pause: boolean }) {
   return (
     <div className="min-w-0">
       <div className="hidden sm:grid gap-4 px-3 sm:px-5 py-2.5 border-b border-border bg-muted/30 grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_96px_14px]">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest">REQUIREMENT</Mono>
-        <Mono className="text-[10px] text-muted-foreground tracking-widest">RESUME EVIDENCE</Mono>
-        <Mono className="text-[10px] text-muted-foreground tracking-widest">MATCH</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest">REQUIREMENT</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest">RESUME EVIDENCE</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest">MATCH</Mono>
       </div>
       {rows.map((row, i) => {
         const expanded = held ? open.includes(row.requirement) : i === auto;
@@ -183,7 +183,7 @@ function EditsWalkthrough({ pause }: { pause: boolean }) {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,280px)] items-start">
       <Hot on={step === 0 || step === 2}>
         <div className="rounded-lg border border-border bg-card p-4">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">THIS VERSION OF THE PAGE</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">THIS VERSION OF THE PAGE</Mono>
           <p className="text-sm text-foreground leading-relaxed mb-2">Product Manager, Acme Corp</p>
           <p className="text-sm leading-relaxed rounded px-1.5 py-1">{kept ? item.after : item.before}</p>
           <p className="text-sm text-muted-foreground/70 mt-2">Participated in 4 enterprise discovery calls</p>
@@ -191,7 +191,7 @@ function EditsWalkthrough({ pause }: { pause: boolean }) {
       </Hot>
       <Hot on={step === 1}>
         <div className="rounded-lg border border-border bg-card p-4">
-          <Mono className="text-[10px] text-primary tracking-widest block mb-2">SUGGESTION 1 OF 2</Mono>
+          <Mono className="label-xs text-primary tracking-widest block mb-2">SUGGESTION 1 OF 2</Mono>
           <p className="text-sm text-foreground leading-relaxed mb-3">{item.after}</p>
           <div className="flex gap-2">
             <span
@@ -228,7 +228,7 @@ function AppliedWalkthrough({ pause }: { pause: boolean }) {
               <p className="text-xs text-muted-foreground truncate">{row.role}</p>
             </div>
             <Mono
-              className={`text-[10px] tracking-widest px-2 py-1 rounded shrink-0 ${
+              className={`label-xs tracking-widest px-2 py-1 rounded shrink-0 ${
                 row.live ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
               }`}
             >
@@ -316,7 +316,7 @@ function InterviewWalkthrough({ pause }: { pause: boolean }) {
 
   return (
     <div className="rounded-lg border border-border bg-card p-4 sm:p-5 min-h-[240px]">
-      <Mono className="text-[10px] text-primary tracking-widest block mb-2">TECHNICAL · 1 OF 8</Mono>
+      <Mono className="label-xs text-primary tracking-widest block mb-2">TECHNICAL · 1 OF 8</Mono>
       <p className="text-sm font-medium text-foreground leading-relaxed mb-4">
         Walk through how you would evaluate a RAG pipeline before it ships.
       </p>
@@ -382,7 +382,7 @@ function AgentWalkthrough({ pause }: { pause: boolean }) {
       {step === 2 && (
         <Hot on>
           <div className="rounded-lg border border-border bg-card p-4">
-            <Mono className="text-[10px] text-primary tracking-widest block mb-1.5">
+            <Mono className="label-xs text-primary tracking-widest block mb-1.5">
               CLOSEST IN EXPERIENCE · PROJECT
             </Mono>
             <p className="text-sm font-medium text-foreground">AI Tutoring Platform</p>

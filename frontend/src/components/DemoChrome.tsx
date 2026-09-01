@@ -20,7 +20,7 @@ export function DemoChrome({
           "radial-gradient(ellipse 80% 55% at 50% -10%, rgba(79,110,158,0.10), transparent 55%)",
       }}
     >
-      <Mono className="absolute top-3 right-3 z-10 text-[10px] tracking-widest text-white px-2 py-1 rounded bg-[#4361ee]">
+      <Mono className="absolute top-3 right-3 z-10 label-xs tracking-widest text-white px-2 py-1 rounded bg-[#4361ee]">
         DEMO
       </Mono>
       <div
@@ -37,7 +37,7 @@ export function DemoChrome({
             <div className="w-2.5 h-2.5 rounded-full bg-border" />
             <div className="w-2.5 h-2.5 rounded-full bg-border" />
           </div>
-          <Mono className="text-[11px] text-muted-foreground truncate min-w-0 sm:ml-1">{eyebrow}</Mono>
+          <Mono className="label-sm text-muted-foreground truncate min-w-0 sm:ml-1">{eyebrow}</Mono>
         </div>
         <div className={padded ? "p-3 sm:p-5 min-h-[280px]" : "min-h-[200px]"}>{children}</div>
       </div>

@@ -294,7 +294,7 @@ export function AnalysisPage({
   if (phase === "opening") {
     return (
       <PageShell>
-        <Mono className="text-[11px] text-muted-foreground">Loading analysis…</Mono>
+        <Mono className="label-sm text-muted-foreground">Loading analysis…</Mono>
       </PageShell>
     );
   }
@@ -303,7 +303,7 @@ export function AnalysisPage({
     return (
       <PageShell>
         <div className="mb-10 min-w-0">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">ANALYSIS</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">ANALYSIS</Mono>
           <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
             Running analysis
           </Display>
@@ -333,7 +333,7 @@ export function AnalysisPage({
           <button
             type="button"
             onClick={reset}
-            className="flex items-center gap-2 text-[11px] bg-primary text-primary-foreground px-4 py-2 rounded-lg font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all shrink-0"
+            className="flex items-center gap-2 label-sm bg-primary text-primary-foreground px-4 py-2 rounded-lg font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all shrink-0"
             style={{ fontFamily: "var(--font-mono)", boxShadow: "0 2px 12px rgba(79,110,158,0.25)" }}
           >
             <RotateCcw size={12} /> NEW ANALYSIS
@@ -347,7 +347,7 @@ export function AnalysisPage({
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">ANALYSIS</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">ANALYSIS</Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
           Start an analysis
         </Display>
@@ -366,7 +366,7 @@ export function AnalysisPage({
             </div>
             <div>
               <Display className="text-base font-bold text-foreground block">Resume</Display>
-              <Mono className="text-[10px] text-muted-foreground">PDF, DOCX, or plain text</Mono>
+              <Mono className="label-xs text-muted-foreground">PDF, DOCX, or plain text</Mono>
             </div>
           </div>
 
@@ -404,7 +404,7 @@ export function AnalysisPage({
                 <Upload size={18} className={isDragging ? "text-primary" : "text-muted-foreground"} />
               </div>
               <p className="text-sm text-foreground font-medium mb-1">Drop your resume here</p>
-              <Mono className="text-[11px] text-muted-foreground">or click to browse files</Mono>
+              <Mono className="label-sm text-muted-foreground">or click to browse files</Mono>
             </div>
           ) : (
             <div
@@ -422,7 +422,7 @@ export function AnalysisPage({
                   setResumeText("");
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
-                className="text-[11px] text-muted-foreground hover:text-destructive transition-colors ml-3 shrink-0"
+                className="label-sm text-muted-foreground hover:text-destructive transition-colors ml-3 shrink-0"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
                 REMOVE
@@ -431,15 +431,15 @@ export function AnalysisPage({
           )}
 
           <div className="mt-4">
-            <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+            <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">
               {fileName ? "EXTRACTED TEXT" : "OR PASTE TEXT"}
             </Mono>
             <textarea
               value={resumeText}
               onChange={(e) => setResumeText(e.target.value)}
               placeholder="Paste resume content here..."
-              className="w-full h-28 bg-muted/40 border border-border rounded-lg p-3 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card disabled:opacity-25 leading-relaxed transition-colors"
-              style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}
+              className="w-full h-28 sm:text-[0.78rem] bg-muted/40 border border-border rounded-lg p-3 text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card disabled:opacity-25 leading-relaxed transition-colors"
+              style={{ fontFamily: "var(--font-mono)" }}
             />
           </div>
 
@@ -498,13 +498,13 @@ export function AnalysisPage({
             </div>
             <div>
               <Display className="text-base font-bold text-foreground block">Job Description</Display>
-              <Mono className="text-[10px] text-muted-foreground">Paste the full JD including requirements</Mono>
+              <Mono className="label-xs text-muted-foreground">Paste the full JD including requirements</Mono>
             </div>
           </div>
           <div className="mb-4">
             <label
               htmlFor="job-title"
-              className="text-[10px] text-muted-foreground tracking-widest block mb-2"
+              className="label-xs text-muted-foreground tracking-widest block mb-2"
               style={{ fontFamily: "var(--font-mono)" }}
             >
               JOB TITLE <span className="text-destructive">*</span>
@@ -518,7 +518,7 @@ export function AnalysisPage({
               maxLength={200}
               className="w-full bg-muted/40 border border-border rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/40 focus:bg-card transition-colors"
             />
-            <Mono className="text-[10px] text-muted-foreground block mt-1.5">
+            <Mono className="label-xs text-muted-foreground block mt-1.5">
               Many job descriptions never state the title. This is what the result will call the
               role.
             </Mono>
@@ -531,14 +531,14 @@ export function AnalysisPage({
             className="w-full h-56 bg-muted/40 border border-border rounded-lg p-3.5 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
           />
           <div className="mt-2.5 flex items-center justify-between">
-            <Mono className="text-[11px] text-muted-foreground">{jdText.length} chars</Mono>
+            <Mono className="label-sm text-muted-foreground">{jdText.length} chars</Mono>
             <button
               type="button"
               onClick={() => {
                 setJdText(SAMPLE_JD);
                 if (!jobTitle.trim()) setJobTitle(SAMPLE_JOB_TITLE);
               }}
-              className="text-[11px] text-primary hover:text-primary/80 transition-colors font-medium"
+              className="label-sm text-primary hover:text-primary/80 transition-colors font-medium"
               style={{ fontFamily: "var(--font-mono)" }}
             >
               Load sample →
@@ -568,7 +568,7 @@ export function AnalysisPage({
           className="mt-6 bg-card rounded-xl border border-border p-5 min-w-0"
           style={{ boxShadow: CARD_SHADOW }}
         >
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">
             ALREADY ANALYZED
           </Mono>
           <p className="text-sm text-foreground leading-relaxed mb-1">
@@ -611,17 +611,17 @@ export function AnalysisPage({
             {canAnalyze ? (
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#059669" }} />
-                <Mono className="text-[11px]" style={{ color: "#059669" }}>
+                <Mono className="label-sm" style={{ color: "#059669" }}>
                   Ready to analyze
                 </Mono>
               </div>
             ) : (
-              <Mono className="text-[11px] text-muted-foreground">
+              <Mono className="label-sm text-muted-foreground">
                 Still needed: {missing.join(", ")}
               </Mono>
             )}
             {usage && (
-              <Mono className="text-[11px] text-muted-foreground block mt-1.5">
+              <Mono className="label-sm text-muted-foreground block mt-1.5">
                 {usage.analysesLeft === null
                   ? `${usage.analysesUsed} ${usage.analysesUsed === 1 ? "analysis" : "analyses"} ${period}`
                   : `${usage.analysesLeft} of ${usage.analysesLimit} analyses left ${period}`}

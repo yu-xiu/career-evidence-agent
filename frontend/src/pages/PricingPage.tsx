@@ -65,11 +65,11 @@ function PlanCard({
       style={{ boxShadow: featured ? "0 2px 16px rgba(79,110,158,0.14)" : CARD_SHADOW }}
     >
       <div className="flex items-center justify-between gap-3 mb-5 min-h-[22px]">
-        <Mono className={`text-[10px] tracking-widest ${featured ? "text-primary" : "text-muted-foreground"}`}>
+        <Mono className={`label-xs tracking-widest ${featured ? "text-primary" : "text-muted-foreground"}`}>
           {eyebrow}
         </Mono>
         {badge && (
-          <Mono className="text-[10px] tracking-widest text-white px-2 py-1 rounded" style={{ background: INDIGO }}>
+          <Mono className="label-xs tracking-widest text-white px-2 py-1 rounded" style={{ background: INDIGO }}>
             {badge}
           </Mono>
         )}
@@ -122,7 +122,7 @@ export function PricingPage({ signedIn, busyPlan, error, onSelectPlan }: Pricing
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">PRICING</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">PRICING</Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
           Pay for a new run, not a guess
         </Display>

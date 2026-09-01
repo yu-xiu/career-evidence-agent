@@ -11,7 +11,7 @@ export function AgentWorkflowView({ stage, subtitle }: { stage: number; subtitle
             <Brain size={16} className="text-primary" />
           </div>
           <div className="min-w-0">
-            <Mono className="text-[10px] text-primary tracking-widest block">ANALYSIS IN PROGRESS</Mono>
+            <Mono className="label-xs text-primary tracking-widest block">ANALYSIS IN PROGRESS</Mono>
             {subtitle && (
               <p className="text-xs text-muted-foreground mt-0.5 truncate">{subtitle}</p>
             )}
@@ -60,9 +60,9 @@ export function AgentWorkflowView({ stage, subtitle }: { stage: number; subtitle
                 >
                   {label}
                 </span>
-                {active && <Mono className="text-[10px] text-primary ml-auto">running</Mono>}
+                {active && <Mono className="label-xs text-primary ml-auto">running</Mono>}
                 {done && (
-                  <Mono className="text-[10px] ml-auto" style={{ color: "#059669" }}>
+                  <Mono className="label-xs ml-auto" style={{ color: "#059669" }}>
                     done
                   </Mono>
                 )}

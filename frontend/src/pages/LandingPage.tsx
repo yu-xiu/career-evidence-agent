@@ -5,7 +5,32 @@ import { Mono } from "../components/Typography";
 import { ANALYSIS } from "../data/sample";
 import type { Page } from "../types";
 
+const SHOWCASE_ID = "showcase";
+
+const SAMPLE_LINK =
+  "text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4 decoration-border";
+
+/** The three rules the product will not break, in the order someone doubts them. */
+const CLAIMS = [
+  {
+    title: "Resume only.",
+    body: "The score reads the document the employer will read. Nothing else moves it.",
+  },
+  {
+    title: "No invented work.",
+    body: "Rewrites only sharpen lines you already wrote. No new employers, tools, or numbers.",
+  },
+  {
+    title: "Your own history.",
+    body: "When the resume misses a requirement, the agent searches everything else you have done.",
+  },
+];
+
 export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
+  const showSample = () => {
+    document.getElementById(SHOWCASE_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className="flex-1 w-full min-w-0 pt-[var(--nav-offset)]">
       <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 pt-10 sm:pt-16 pb-14">
@@ -13,7 +38,7 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
           <div className="xl:pt-3 min-w-0">
             <div className="inline-flex items-center gap-2 bg-primary/8 border border-primary/15 px-3 py-1.5 rounded-full mb-6 sm:mb-8">
               {/* <span className="w-1.5 h-1.5 rounded-full bg-primary" /> */}
-              <Mono className="text-[10px] text-primary tracking-widest">CAREER INTELLIGENCE</Mono>
+              <Mono className="label-xs text-primary tracking-widest">PROOF, NOT KEYWORDS</Mono>
             </div>
 
             <h1
@@ -25,8 +50,8 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
             </h1>
             
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-6 sm:mb-8 max-w-md">
-              From resume matching and project evidence to interview prep and application tracking,
-              DaResume shows where you stand and what to do next.
+              Paste a job description. DaResume matches every requirement to the line of your resume
+              that proves it, or marks it as a gap. It never writes experience you do not have.
             </p>
 
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
@@ -36,31 +61,22 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
                 className="w-full sm:w-auto justify-center bg-primary text-primary-foreground px-7 py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center gap-2"
                 style={{ boxShadow: "0 2px 12px rgba(79,110,158,0.30)" }}
               >
-                Get Started for Free <ArrowRight size={15} />
+                Score my resume, free <ArrowRight size={15} />
               </button>
-              <button
-                type="button"
-                onClick={() => setPage("features")}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4 decoration-border"
-              >
-                Explore features
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage("pricing")}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4 decoration-border"
-              >
-                See pricing
+              <button type="button" onClick={showSample} className={SAMPLE_LINK}>
+                See a sample analysis
               </button>
             </div>
 
-            
+            <Mono className="label-sm text-muted-foreground block mt-4">
+              No credit card. 2 analyses free every month.
+            </Mono>
           </div>
 
-          <div className="hidden xl:block min-w-0 w-full xl:pt-1">
+          <div className="min-w-0 w-full xl:pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3 min-w-0">
-              <Mono className="text-[10px] text-muted-foreground tracking-widest">SAMPLE EVIDENCE MAP</Mono>
-              <Mono className="text-[10px] text-muted-foreground">
+              <Mono className="label-xs text-muted-foreground tracking-widest">SAMPLE EVIDENCE MAP</Mono>
+              <Mono className="label-xs text-muted-foreground">
                 sample resume + JD
               </Mono>
             </div>
@@ -69,9 +85,25 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
         </div>
       </section>
 
-      <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 border-t border-border pt-10 sm:pt-14 pb-14 sm:pb-20">
+      <section className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 border-t border-border py-8 sm:py-10">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 min-w-0">
+          {CLAIMS.map((claim) => (
+            <div key={claim.title} className="min-w-0">
+              <p className="text-sm text-foreground leading-relaxed">
+                <span className="font-semibold">{claim.title}</span>{" "}
+                <span className="text-muted-foreground">{claim.body}</span>
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id={SHOWCASE_ID}
+        className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 border-t border-border pt-10 sm:pt-14 pb-14 sm:pb-20 scroll-mt-[var(--nav-offset)]"
+      >
         <div className="mb-8 min-w-0">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">SHOWCASE</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">SHOWCASE</Mono>
           <h2
             className="text-[clamp(1.5rem,3.5vw,2rem)] font-bold text-foreground tracking-tight"
             style={{ fontFamily: "var(--font-display)" }}
@@ -79,8 +111,9 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
             What an analysis looks like
           </h2>
           <p className="text-sm text-muted-foreground mt-2 max-w-xl">
-            A looping walkthrough of each result tab: job match, evidence map, resume edits, skill
-            gaps, and the evidence agent. Sample data only.
+            A match score you can defend, the resume line behind every requirement, sharper wording
+            for the lines you already have, and the gaps ranked by what they cost you. Sample data
+            below.
           </p>
         </div>
         <div className="min-w-0">

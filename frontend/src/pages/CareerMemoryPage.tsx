@@ -87,12 +87,12 @@ export function CareerMemoryPage() {
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">EXPERIENCE</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">EXPERIENCE</Mono>
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 min-w-0">
           <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground break-words">
             Everything you have done
           </Display>
-          <Mono className="text-[11px] text-muted-foreground hidden md:block">
+          <Mono className="label-sm text-muted-foreground hidden md:block">
             {entries.length} entries
           </Mono>
         </div>
@@ -104,7 +104,7 @@ export function CareerMemoryPage() {
       </div>
 
       {error && <p className="text-sm text-destructive mb-6">{error}</p>}
-      {loading && <Mono className="text-[11px] text-muted-foreground">Loading…</Mono>}
+      {loading && <Mono className="label-sm text-muted-foreground">Loading…</Mono>}
 
       {visible.length > 0 && <OutcomeSummary entries={visible} />}
 
@@ -231,17 +231,17 @@ function EntryCard({
           <p className="text-sm text-muted-foreground mt-1">{meta(entry, "role")}</p>
         )}
         {dates && (
-          <Mono className="text-[11px] text-muted-foreground/60 block mt-2">{dates}</Mono>
+          <Mono className="label-sm text-muted-foreground/60 block mt-2">{dates}</Mono>
         )}
         {entry.kind === "project" && (
-          <Mono className="text-[10px] text-primary tracking-wide block mt-2">PROJECT</Mono>
+          <Mono className="label-xs text-primary tracking-wide block mt-2">PROJECT</Mono>
         )}
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-3">
             {tags.map((t) => (
               <span
                 key={t}
-                className="text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full"
+                className="label-sm text-muted-foreground bg-muted px-2 py-0.5 rounded-full"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
                 {t}
@@ -271,7 +271,7 @@ function Outcome({ value }: { value: string }) {
   if (value) {
     return (
       <div className="bg-muted/60 rounded-lg px-4 py-3 mt-4">
-        <Mono className="text-[10px] block mb-1" style={{ color: "#059669" }}>
+        <Mono className="label-xs block mb-1" style={{ color: "#059669" }}>
           MEASURED OUTCOME
         </Mono>
         <p className="text-sm font-semibold text-foreground">{value}</p>
@@ -280,7 +280,7 @@ function Outcome({ value }: { value: string }) {
   }
   return (
     <div className="border border-dashed border-border rounded-lg px-4 py-3 mt-4">
-      <Mono className="text-[10px] text-muted-foreground block mb-1">NO MEASURED OUTCOME</Mono>
+      <Mono className="label-xs text-muted-foreground block mb-1">NO MEASURED OUTCOME</Mono>
       <p className="text-sm text-muted-foreground leading-relaxed">
         What changed because of this work? A rate, a time saved, a number of users. Without one,
         this reads as a task rather than a result.
@@ -405,7 +405,7 @@ function EntryForm({
       style={{ boxShadow: CARD_SHADOW }}
     >
       {editing && (
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block">EDIT ENTRY</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block">EDIT ENTRY</Mono>
       )}
       <div className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
         {(["experience", "project"] as MemoryKind[]).map((k) => (

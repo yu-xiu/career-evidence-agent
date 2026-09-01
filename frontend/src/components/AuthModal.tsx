@@ -180,7 +180,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
         <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
-              <Mono className="text-[10px] text-muted-foreground tracking-widest">
+              <Mono className="label-xs text-muted-foreground tracking-widest">
                 {step === "verify" ? "EMAIL VERIFICATION" : isSignup ? "SIGN UP" : "SIGN IN"}
               </Mono>
               {isSignup && (
@@ -236,7 +236,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
 
               <div className="flex items-center gap-3 my-5">
                 <div className="flex-1 h-px bg-border" />
-                <Mono className="text-[10px] text-muted-foreground tracking-widest">OR</Mono>
+                <Mono className="label-xs text-muted-foreground tracking-widest">OR</Mono>
                 <div className="flex-1 h-px bg-border" />
               </div>
 
@@ -253,7 +253,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
               <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
                 {isSignup && (
                   <label className="block">
-                    <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                    <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                       NAME
                     </Mono>
                     <div className="relative">
@@ -275,7 +275,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
                 )}
 
                 <label className="block">
-                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                  <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                     EMAIL
                   </Mono>
                   <div className="relative">
@@ -296,7 +296,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
                 </label>
 
                 <label className="block">
-                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                  <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                     PASSWORD
                   </Mono>
                   <div className="relative">
@@ -354,7 +354,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
           {step === "verify" && (
             <form onSubmit={(e) => void handleVerify(e)} className="space-y-4">
               <label className="block">
-                <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                   VERIFICATION CODE
                 </Mono>
                 <input
@@ -397,7 +397,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
                     setError(null);
                     setCode("");
                   }}
-                  className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                  className="label-sm text-muted-foreground hover:text-foreground transition-colors"
                   style={{ fontFamily: "var(--font-mono)" }}
                 >
                   ← Back
@@ -406,7 +406,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
                   type="button"
                   disabled={loading}
                   onClick={() => void handleResend()}
-                  className="text-[11px] text-primary hover:text-primary/80 transition-colors"
+                  className="label-sm text-primary hover:text-primary/80 transition-colors"
                   style={{ fontFamily: "var(--font-mono)" }}
                 >
                   Resend code

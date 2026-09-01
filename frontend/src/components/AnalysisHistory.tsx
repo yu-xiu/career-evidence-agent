@@ -99,7 +99,7 @@ export function AnalysisHistory({ onOpen }: { onOpen: (id: string) => void }) {
                 </span>
               </span>
 
-              <Mono className="text-[10px] text-muted-foreground hidden sm:inline shrink-0">
+              <Mono className="label-xs text-muted-foreground hidden sm:inline shrink-0">
                 {formatDate(item.analyzedAt)}
               </Mono>
               <ChevronRight size={14} className="text-muted-foreground shrink-0" />

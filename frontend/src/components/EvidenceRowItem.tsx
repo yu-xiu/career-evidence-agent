@@ -94,13 +94,13 @@ export function EvidenceRowItem({
               {/* The label above is a 4 word stand-in, so the wording the JD actually used
                   has to be readable somewhere. */}
               <div>
-                <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                   WHAT THE JOB ASKS FOR
                 </Mono>
                 <p className="text-sm text-foreground leading-relaxed">{row.requirement}</p>
               </div>
               <div>
-                <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                   WHAT YOUR RESUME SHOWS
                 </Mono>
                 <p className="text-sm text-foreground/80 italic leading-relaxed">
@@ -112,7 +112,7 @@ export function EvidenceRowItem({
                   as a second score and explained nothing. It still discounts the number behind
                   the scenes, it just is not something a candidate can act on. */}
               <div className="pt-1 border-t border-border/60">
-                <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5 mt-2">
+                <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5 mt-2">
                   WHY {STATUS_VERDICT[row.status].word}
                 </Mono>
                 <p className="text-sm text-muted-foreground leading-relaxed">

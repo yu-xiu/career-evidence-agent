@@ -23,7 +23,7 @@ function Captions({ captions }: { captions: string[] }) {
           className="bg-card rounded-xl border border-border p-4 min-w-0"
           style={{ boxShadow: CARD_SHADOW }}
         >
-          <Mono className="text-[10px] text-primary tracking-widest block mb-2">
+          <Mono className="label-xs text-primary tracking-widest block mb-2">
             {String(i + 1).padStart(2, "0")}
           </Mono>
           <p className="text-sm text-foreground leading-relaxed">{line}</p>
@@ -36,7 +36,7 @@ function Captions({ captions }: { captions: string[] }) {
 function PartBlock({ part }: { part: FeaturePart }) {
   return (
     <section className="min-w-0">
-      <Mono className="text-[10px] text-primary tracking-widest block mb-2">{part.eyebrow}</Mono>
+      <Mono className="label-xs text-primary tracking-widest block mb-2">{part.eyebrow}</Mono>
       <Display className="text-[clamp(1.35rem,3vw,1.75rem)] font-bold block text-foreground">
         {part.title}
       </Display>
@@ -108,7 +108,7 @@ export function FeatureDetailPage({ slug, signedIn, onBack, onTry }: Props) {
       </button>
 
       <div className="mb-8 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">
           FEATURE {feature.num}
         </Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">

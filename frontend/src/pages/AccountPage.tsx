@@ -70,7 +70,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">ACCOUNT</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">ACCOUNT</Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground break-words">
           Your account
         </Display>
@@ -87,7 +87,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 min-w-0">
         <section className="bg-card rounded-xl border border-border p-6 sm:p-7 min-w-0" style={{ boxShadow: CARD_SHADOW }}>
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-4">PLAN</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-4">PLAN</Mono>
           <Display className="text-xl font-bold block text-foreground mb-1">
             {account?.planName ?? "Free"}
           </Display>
@@ -101,7 +101,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
                   : "20 analyses each month, billed monthly."}
           </p>
 
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">THIS MONTH</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">THIS MONTH</Mono>
           {limit === null ? (
             <p className="text-sm text-foreground mb-5">
               <span className="font-medium">{used}</span> analyses. No limit on this account.
@@ -131,7 +131,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
                 type="button"
                 onClick={() => void manageSubscription()}
                 disabled={portalBusy}
-                className="px-3 py-1.5 text-[10px] sm:text-xs bg-primary text-white hover:bg-primary/90 rounded transition-colors disabled:opacity-60"
+                className="px-3 py-1.5 label-xs sm:text-xs bg-primary text-white hover:bg-primary/90 rounded transition-colors disabled:opacity-60"
                 style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
               >
                 {portalBusy ? "OPENING…" : "MANAGE SUBSCRIPTION"}
@@ -140,7 +140,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
             <button
               type="button"
               onClick={onSeePlans}
-              className="px-3 py-1.5 text-[10px] sm:text-xs text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded transition-colors"
+              className="px-3 py-1.5 label-xs sm:text-xs text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded transition-colors"
               style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
             >
               SEE PLANS
@@ -149,19 +149,19 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
         </section>
 
         <section className="bg-card rounded-xl border border-border p-6 sm:p-7 min-w-0" style={{ boxShadow: CARD_SHADOW }}>
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-4">PROFILE</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-4">PROFILE</Mono>
           <dl className="space-y-4">
             <div>
-              <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1">NAME</Mono>
+              <Mono className="label-xs text-muted-foreground tracking-widest block mb-1">NAME</Mono>
               <p className="text-sm text-foreground break-words">{account?.name ?? user.name}</p>
             </div>
             <div>
-              <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1">EMAIL</Mono>
+              <Mono className="label-xs text-muted-foreground tracking-widest block mb-1">EMAIL</Mono>
               <p className="text-sm text-foreground break-words">{account?.email || user.email}</p>
             </div>
             {memberSince && (
               <div>
-                <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1">MEMBER SINCE</Mono>
+                <Mono className="label-xs text-muted-foreground tracking-widest block mb-1">MEMBER SINCE</Mono>
                 <p className="text-sm text-foreground">{memberSince}</p>
               </div>
             )}
@@ -173,7 +173,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
         className="mt-5 bg-card rounded-xl border border-border p-6 sm:p-7 min-w-0"
         style={{ boxShadow: CARD_SHADOW }}
       >
-        <Mono className="text-[10px] text-destructive tracking-widest block mb-3">DELETE ACCOUNT</Mono>
+        <Mono className="label-xs text-destructive tracking-widest block mb-3">DELETE ACCOUNT</Mono>
         <p className="text-sm text-muted-foreground max-w-2xl mb-5">
           This removes your account, Experience, analyses, and Applied records. It cannot be undone.
         </p>
@@ -181,7 +181,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
           type="button"
           onClick={() => setConfirmDelete(true)}
           disabled={deleteBusy}
-          className="px-3 py-1.5 text-[10px] sm:text-xs text-destructive border border-destructive/25 hover:bg-destructive/8 rounded transition-colors disabled:opacity-60"
+          className="px-3 py-1.5 label-xs sm:text-xs text-destructive border border-destructive/25 hover:bg-destructive/8 rounded transition-colors disabled:opacity-60"
           style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
         >
           {deleteBusy ? "DELETING…" : "DELETE ACCOUNT"}

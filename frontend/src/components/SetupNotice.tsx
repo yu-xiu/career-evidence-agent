@@ -8,7 +8,7 @@ export function SetupNotice() {
         className="bg-card rounded-xl border border-border p-8 max-w-lg w-full"
         style={{ boxShadow: "0 2px 12px rgba(26,31,54,0.05)" }}
       >
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">SETUP</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">SETUP</Mono>
         <Display className="text-2xl font-bold text-foreground block mb-3">
           Connect Supabase to continue
         </Display>

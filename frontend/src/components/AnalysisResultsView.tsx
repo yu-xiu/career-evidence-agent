@@ -117,7 +117,7 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
     <div className="w-full min-w-0">
       <div className={`${showcase ? "mb-5" : "mb-8 sm:mb-10"} min-w-0`}>
         {!showcase && (
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">ANALYSIS RESULTS</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">ANALYSIS RESULTS</Mono>
         )}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 min-w-0">
           <div className="min-w-0">
@@ -140,9 +140,9 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
             >
               {result.overall}%
             </Display>
-            <Mono className="text-[10px] text-muted-foreground block mt-1.5">OVERALL MATCH</Mono>
+            <Mono className="label-xs text-muted-foreground block mt-1.5">OVERALL MATCH</Mono>
             {!showcase && (
-              <p className="text-[11px] text-muted-foreground/80 mt-2 sm:max-w-[150px] leading-snug">
+              <p className="label-sm text-muted-foreground/80 mt-2 sm:max-w-[150px] leading-snug">
                 The average across all {result.evidence.length} requirements, scored on your resume
                 alone.
               </p>
@@ -159,7 +159,7 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
             type="button"
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm rounded-md whitespace-nowrap shrink-0 transition-all ${
+            className={`px-2.5 sm:px-4 py-1.5 sm:py-2 label-sm sm:text-sm rounded-md whitespace-nowrap shrink-0 transition-all ${
               tab === t.id
                 ? `bg-card text-foreground font-medium shadow-sm ${showcase ? "feature-hot" : ""}`
                 : "text-muted-foreground hover:text-foreground"
@@ -192,7 +192,7 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
                     <span className="text-sm text-foreground min-w-0">
                       {c.label}
                       {c.count > 0 && (
-                        <Mono className="text-[10px] text-muted-foreground ml-2">
+                        <Mono className="label-xs text-muted-foreground ml-2">
                           {c.count} REQ{c.count === 1 ? "" : "S"}
                         </Mono>
                       )}
@@ -214,11 +214,11 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
               className="bg-card rounded-xl border border-border p-5 sm:p-6"
               style={{ boxShadow: CARD_SHADOW }}
             >
-              <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">SUMMARY</Mono>
+              <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">SUMMARY</Mono>
               <p className="text-sm leading-relaxed text-foreground">{result.summary}</p>
             </div>
             <div className="bg-primary/5 rounded-xl border border-primary/20 p-5 sm:p-6">
-              <Mono className="text-[10px] text-primary tracking-widest block mb-3">RECOMMENDATION</Mono>
+              <Mono className="label-xs text-primary tracking-widest block mb-3">RECOMMENDATION</Mono>
               <p className="text-sm leading-relaxed text-foreground">{result.recommendation}</p>
               {setPage && !showcase && (
                 <button
@@ -270,7 +270,7 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <Display className="text-xl font-bold text-foreground">{g.skill}</Display>
                   <span
-                    className={`text-[10px] px-2 py-1 rounded-full font-medium shrink-0 ${
+                    className={`label-xs px-2 py-1 rounded-full font-medium shrink-0 ${
                       g.priority === "critical"
                         ? "bg-destructive/10 text-destructive"
                         : g.priority === "important"
@@ -285,12 +285,12 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
                 <p className="text-sm text-muted-foreground mb-4 leading-relaxed">{g.impact}</p>
                 <div className="bg-muted/50 rounded-lg px-4 py-3 space-y-4">
                   <div>
-                    <Mono className="text-[10px] text-primary tracking-wide block mb-1">→ ACTION</Mono>
+                    <Mono className="label-xs text-primary tracking-wide block mb-1">→ ACTION</Mono>
                     <p className="text-sm text-foreground leading-relaxed">{g.action}</p>
                   </div>
                   {g.suggestedProjects.length > 0 && (
                     <div>
-                      <Mono className="text-[10px] tracking-wide block mb-2" style={{ color: "#059669" }}>
+                      <Mono className="label-xs tracking-wide block mb-2" style={{ color: "#059669" }}>
                         SUGGESTED PROJECTS / SHOWCASE
                       </Mono>
                       <ul className="space-y-2">
@@ -495,7 +495,7 @@ function SuggestionCard({
     >
       <div className="flex flex-wrap items-center gap-3 mb-3">
         <span
-          className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+          className={`label-xs px-2 py-0.5 rounded-full font-medium ${
             status === "partial" ? "bg-amber-500/10 text-amber-600" : "bg-destructive/10 text-destructive"
           }`}
           style={{ fontFamily: "var(--font-mono)" }}
@@ -510,7 +510,7 @@ function SuggestionCard({
       {closest ? (
         <div className="bg-muted/50 rounded-lg px-4 py-3 space-y-4">
           <div>
-            <Mono className="text-[10px] text-primary tracking-wide block mb-1.5">
+            <Mono className="label-xs text-primary tracking-wide block mb-1.5">
               CLOSEST IN EXPERIENCE · {closest.kind.toUpperCase()}
             </Mono>
             <p className="text-sm font-medium text-foreground mb-1">{closest.name}</p>
@@ -518,13 +518,13 @@ function SuggestionCard({
           </div>
           {shownActions.length > 0 && (
             <div>
-              <Mono className="text-[10px] tracking-wide block mb-2" style={{ color: "#059669" }}>
+              <Mono className="label-xs tracking-wide block mb-2" style={{ color: "#059669" }}>
                 TO MAKE IT COUNT
               </Mono>
               <ol className="space-y-2">
                 {shownActions.map((a, i) => (
                   <li key={a} className="flex items-start gap-2.5 text-sm text-foreground">
-                    <Mono className="text-[10px] text-muted-foreground mt-0.5 shrink-0">
+                    <Mono className="label-xs text-muted-foreground mt-0.5 shrink-0">
                       {String.fromCharCode(97 + i)}.
                     </Mono>
                     <span className="leading-relaxed">{a}</span>
@@ -604,7 +604,7 @@ function EvidenceMap({
             <button
               type="button"
               onClick={() => setOpen(allOpen ? [] : visible.map((e) => e.requirement))}
-              className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+              className="label-sm text-muted-foreground hover:text-foreground transition-colors"
               style={{ fontFamily: "var(--font-mono)" }}
             >
               {allOpen ? "Collapse all" : "Expand all"}
@@ -624,20 +624,20 @@ function EvidenceMap({
               <div className="w-2.5 h-2.5 rounded-full bg-border" />
               <div className="w-2.5 h-2.5 rounded-full bg-border" />
             </div>
-            <Mono className="text-[11px] text-muted-foreground truncate min-w-0 sm:ml-1">
+            <Mono className="label-sm text-muted-foreground truncate min-w-0 sm:ml-1">
               {company ? `${titleCaseRole(role)} · ${company}` : titleCaseRole(role)}
             </Mono>
           </div>
           <div className="flex items-center gap-1.5 bg-primary/10 px-2 py-0.5 rounded-full shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            <Mono className="text-[10px] text-primary font-medium">{overall}% match</Mono>
+            <Mono className="label-xs text-primary font-medium">{overall}% match</Mono>
           </div>
         </div>
 
         <div className="hidden sm:grid gap-4 px-5 py-2.5 border-b border-border bg-muted/30 grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_96px_14px]">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest">REQUIREMENT</Mono>
-          <Mono className="text-[10px] text-muted-foreground tracking-widest">RESUME EVIDENCE</Mono>
-          <Mono className="text-[10px] text-muted-foreground tracking-widest">MATCH</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest">REQUIREMENT</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest">RESUME EVIDENCE</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest">MATCH</Mono>
         </div>
 
         {visible.map((e) => (
@@ -657,21 +657,21 @@ function EvidenceMap({
 
         <div className="border-t border-border px-3 sm:px-5 py-3 bg-secondary/40 flex flex-wrap items-center gap-x-4 gap-y-1">
           <span
-            className="flex items-center gap-1.5 text-[11px] font-medium"
+            className="flex items-center gap-1.5 label-sm font-medium"
             style={{ color: STRENGTH_CONFIG.strong.color, fontFamily: "var(--font-mono)" }}
           >
             <CheckCircle2 size={12} /> {counts.evidenced} strong
           </span>
           <span className="text-muted-foreground/30">·</span>
           <span
-            className="flex items-center gap-1.5 text-[11px] font-medium"
+            className="flex items-center gap-1.5 label-sm font-medium"
             style={{ color: STRENGTH_CONFIG.partial.color, fontFamily: "var(--font-mono)" }}
           >
             <AlertTriangle size={12} /> {counts.partial} partial
           </span>
           <span className="text-muted-foreground/30">·</span>
           <span
-            className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+            className="flex items-center gap-1.5 label-sm text-muted-foreground"
             style={{ fontFamily: "var(--font-mono)" }}
           >
             <XCircle size={12} /> {counts.gap} gaps

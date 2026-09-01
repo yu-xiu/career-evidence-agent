@@ -5,7 +5,7 @@ export function StrengthBadge({ strength }: { strength: Strength }) {
   const cfg = STRENGTH_CONFIG[strength];
   return (
     <span
-      className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap leading-none font-medium"
+      className="label-xs px-2 py-0.5 rounded-full whitespace-nowrap leading-none font-medium"
       style={{ color: cfg.color, backgroundColor: cfg.bg, fontFamily: "var(--font-mono)" }}
     >
       {cfg.label}

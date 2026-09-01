@@ -62,9 +62,9 @@ export function QuotaWall({
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2 min-w-0">
           <Lock size={13} className="text-primary shrink-0" />
-          <Mono className="text-[10px] text-primary tracking-widest">PLAN LIMIT</Mono>
+          <Mono className="label-xs text-primary tracking-widest">PLAN LIMIT</Mono>
         </div>
-        <Mono className="text-[10px] text-muted-foreground tracking-widest shrink-0">
+        <Mono className="label-xs text-muted-foreground tracking-widest shrink-0">
           {block.used} / {block.limit} USED
         </Mono>
       </div>

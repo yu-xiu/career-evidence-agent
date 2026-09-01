@@ -52,7 +52,7 @@ export function CustomQuestionsDialog({
 
       <div className="relative w-full max-w-[560px] min-w-0 figma-card shadow-[0_16px_48px_rgba(26,31,54,0.14)]">
         <div className="px-6 pt-6">
-          <Mono className="text-[10px] text-primary tracking-widest block mb-2">
+          <Mono className="label-xs text-primary tracking-widest block mb-2">
             CUSTOMIZE QUESTIONS
           </Mono>
           <Display id={titleId} className="text-xl font-bold block text-foreground">
@@ -70,7 +70,7 @@ export function CustomQuestionsDialog({
             placeholder={"Tell me about a time you disagreed with leadership\nHow would you design a caching layer"}
             className="mt-4 w-full h-40 bg-muted/40 border border-border rounded-lg p-3 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
           />
-          <Mono className="text-[10px] text-muted-foreground block mt-2">
+          <Mono className="label-xs text-muted-foreground block mt-2">
             {ready === 0 ? "Nothing to add yet" : `${ready} question${ready === 1 ? "" : "s"} ready`}
           </Mono>
         </div>

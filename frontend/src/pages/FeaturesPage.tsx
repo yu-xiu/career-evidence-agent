@@ -19,7 +19,7 @@ export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureS
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">FEATURES</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">FEATURES</Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
           What DaResume does
         </Display>
@@ -40,7 +40,7 @@ export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureS
               className={`bg-card rounded-xl border border-border p-6 sm:p-7 text-left min-w-0 flex flex-col group cursor-pointer ${CARD_SHADOW} hover:border-primary/25 hover:-translate-y-1.5 transition-[transform,box-shadow,border-color] duration-200 ease-out motion-reduce:transition-colors motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-[0_2px_12px_rgba(26,31,54,0.05)]`}
             >
               <div className="flex items-center justify-between mb-6">
-                <Mono className="text-[11px] text-muted-foreground">{f.num}</Mono>
+                <Mono className="label-sm text-muted-foreground">{f.num}</Mono>
                 <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
                   <Icon size={15} className="text-primary" />
                 </div>
@@ -49,7 +49,7 @@ export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureS
                 {f.title}
               </Display>
               <p className="text-sm text-muted-foreground leading-relaxed flex-1">{f.blurb}</p>
-              <Mono className="text-[10px] text-primary tracking-widest mt-6 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Mono className="label-xs text-primary tracking-widest mt-6 opacity-0 group-hover:opacity-100 transition-opacity">
                 OPEN →
               </Mono>
             </button>

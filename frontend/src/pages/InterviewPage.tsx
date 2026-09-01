@@ -409,12 +409,12 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">MOCK INTERVIEW</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">MOCK INTERVIEW</Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
           Interview prep
         </Display>
         {application && (
-          <Mono className="text-[10px] text-primary tracking-widest block mt-3">
+          <Mono className="label-xs text-primary tracking-widest block mt-3">
             PREPARING FOR · {application.company.toUpperCase()} · {application.title.toUpperCase()}
           </Mono>
         )}
@@ -427,7 +427,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
         </p>
         {(sessionLabel || bank.length > 0) && (
           <div className="mt-4 flex flex-wrap items-center gap-3 min-w-0">
-            <Mono className="text-[10px] text-muted-foreground tracking-widest truncate max-w-full sm:max-w-md">
+            <Mono className="label-xs text-muted-foreground tracking-widest truncate max-w-full sm:max-w-md">
               {sessionLabel ? `THIS RUN · ${sessionLabel}` : "THIS RUN · NOT SAVED YET"}
             </Mono>
             <button
@@ -538,12 +538,12 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
       <section className="figma-card mb-8 min-w-0">
         <div className="border-b border-border px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Mono className="text-[10px] text-primary tracking-widest block mb-1">GENERATE QUESTIONS</Mono>
+            <Mono className="label-xs text-primary tracking-widest block mb-1">GENERATE QUESTIONS</Mono>
             <Display className="text-xl font-bold text-foreground">From your work + job description</Display>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <BookOpen size={14} className="text-primary" />
-            <Mono className="text-[10px] tracking-wide">
+            <Mono className="label-xs tracking-wide">
               EXPERIENCE · {memory.length} {memory.length === 1 ? "entry" : "entries"}
             </Mono>
           </div>
@@ -551,7 +551,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
 
         <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] gap-6 min-w-0">
           <div className="min-w-0">
-            <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">JOB DESCRIPTION</Mono>
+            <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">JOB DESCRIPTION</Mono>
             <textarea
               value={jdText}
               onChange={(e) => setJdText(e.target.value)}
@@ -562,7 +562,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
               <button
                 type="button"
                 onClick={() => setJdText(getSampleJd())}
-                className="text-[11px] text-primary hover:text-primary/80 transition-colors"
+                className="label-sm text-primary hover:text-primary/80 transition-colors"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
                 Load sample JD →
@@ -571,7 +571,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                 <button
                   type="button"
                   onClick={() => setCustomOpen(true)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border text-[11px] text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border label-sm text-foreground hover:border-primary/40 hover:text-primary transition-colors"
                   style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
                 >
                   <Plus size={12} />
@@ -602,7 +602,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
           </div>
 
           <div className="min-w-0 border border-border bg-muted/30 rounded-lg p-4">
-            <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">
+            <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">
               SOURCES FROM EXPERIENCE
             </Mono>
             {memory.length === 0 ? (
@@ -615,7 +615,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                 {memory.slice(0, 5).map((entry) => (
                   <li key={entry.id} className="text-sm">
                     <span className="text-foreground font-medium">{entry.title}</span>
-                    <Mono className="text-[10px] text-muted-foreground block">
+                    <Mono className="label-xs text-muted-foreground block">
                       {[
                         meta(entry, "role"),
                         meta(entry, "period") || meta(entry, "year"),
@@ -637,10 +637,10 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
       <section className="mb-12 min-w-0">
         <div className="figma-card min-w-0">
           <div className="border-b border-border px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-            <Mono className="text-[10px] text-muted-foreground tracking-widest">
+            <Mono className="label-xs text-muted-foreground tracking-widest">
               QUESTION BANK · {counts.total}
             </Mono>
-            <Mono className="text-[10px] text-muted-foreground">
+            <Mono className="label-xs text-muted-foreground">
               {counts.technical} tech · {counts.behavioral} behavioral · {counts.custom} custom
             </Mono>
           </div>
@@ -659,12 +659,12 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                 const score = results[q.id]?.feedback?.score;
                 return (
                 <li key={q.id} className="px-4 sm:px-5 py-3.5 flex items-start gap-3 min-w-0 group">
-                  <Mono className="text-[11px] text-muted-foreground shrink-0 mt-0.5">
+                  <Mono className="label-sm text-muted-foreground shrink-0 mt-0.5">
                     {String(i + 1).padStart(2, "0")}
                   </Mono>
                   <div className="flex-1 min-w-0">
                     <Mono
-                      className={`text-[10px] tracking-wide block mb-1 ${
+                      className={`label-xs tracking-wide block mb-1 ${
                         q.kind === "technical"
                           ? "text-primary"
                           : q.kind === "behavioral"
@@ -676,7 +676,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                     </Mono>
                     <p className="text-sm text-foreground leading-relaxed break-words">{q.prompt}</p>
                     {q.memoryAnchors && q.memoryAnchors.length > 0 && (
-                      <Mono className="text-[10px] text-muted-foreground block mt-1.5">
+                      <Mono className="label-xs text-muted-foreground block mt-1.5">
                         Anchors: {q.memoryAnchors.join(" · ")}
                       </Mono>
                     )}
@@ -707,7 +707,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
           )}
 
           <div className="border-t border-border px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-            <Mono className="text-[11px] text-muted-foreground">
+            <Mono className="label-sm text-muted-foreground">
               {practicing
                 ? `Practicing ${queueIndex + 1} / ${bank.length}`
                 : allScored
@@ -744,20 +744,20 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
       <section className="border-t border-border pt-10 min-w-0">
         <div className="mb-8 min-w-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">SIMULATOR</Mono>
+            <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">SIMULATOR</Mono>
             <Display className="text-[clamp(1.5rem,3.5vw,2rem)] font-bold block text-foreground">
               Practice one question at a time
             </Display>
           </div>
           {practicing && current && (
             <div className="flex items-center gap-3 shrink-0">
-              <Mono className="text-[11px] text-muted-foreground">
+              <Mono className="label-sm text-muted-foreground">
                 Q{queueIndex + 1} / {bank.length} · {current.tag}
               </Mono>
               <button
                 type="button"
                 onClick={resetCurrent}
-                className="flex items-center gap-1.5 text-[11px] border border-border px-3 py-1.5 text-muted-foreground hover:text-foreground hover:border-foreground/25 transition-colors"
+                className="flex items-center gap-1.5 label-sm border border-border px-3 py-1.5 text-muted-foreground hover:text-foreground hover:border-foreground/25 transition-colors"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
                 <RotateCcw size={11} /> RESTART
@@ -768,7 +768,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
 
         {!practicing && allScored ? (
           <div className="border border-primary/20 bg-card p-8 text-center">
-            <Mono className="text-[10px] text-primary tracking-widest block mb-3">
+            <Mono className="label-xs text-primary tracking-widest block mb-3">
               QUEUE FINISHED
             </Mono>
             <p className="text-sm text-foreground max-w-md mx-auto leading-relaxed">
@@ -813,7 +813,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
               {PHASE_LABELS.map((p, i) => (
                 <div key={p.id} className="flex items-center gap-2">
                   <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-medium transition-all ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center label-sm font-medium transition-all ${
                       i < phaseIndex
                         ? "bg-primary/20 text-primary"
                         : i === phaseIndex
@@ -842,7 +842,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                   <Brain size={16} className="text-white" />
                 </div>
                 <div>
-                  <Mono className="text-[10px] text-muted-foreground block">DARESUME AI</Mono>
+                  <Mono className="label-xs text-muted-foreground block">DARESUME AI</Mono>
                   <p className="text-xs text-foreground font-medium">Interviewer</p>
                 </div>
               </div>
@@ -857,7 +857,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                   <div className="w-7 h-7 bg-muted rounded-lg flex items-center justify-center">
                     <User size={14} className="text-foreground" />
                   </div>
-                  <Mono className="text-[10px] text-muted-foreground">YOUR ANSWER</Mono>
+                  <Mono className="label-xs text-muted-foreground">YOUR ANSWER</Mono>
                 </div>
                 <textarea
                   value={currentAnswer}
@@ -866,7 +866,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                   className="w-full h-48 bg-muted/40 border border-border rounded-lg p-4 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
                 />
                 <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <Mono className="text-[11px] text-muted-foreground">{wordCount} words</Mono>
+                  <Mono className="label-sm text-muted-foreground">{wordCount} words</Mono>
                   <button
                     type="button"
                     disabled={currentAnswer.trim().length < 10 || evaluating}
@@ -904,10 +904,10 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                     <Display className="text-6xl font-bold text-primary leading-none block">
                       {feedback.score}
                     </Display>
-                    <Mono className="text-[10px] text-muted-foreground block mt-2">SCORE</Mono>
+                    <Mono className="label-xs text-muted-foreground block mt-2">SCORE</Mono>
                   </div>
                   <div className="flex-1 min-w-0 figma-card p-6">
-                    <Mono className="text-[10px] text-primary tracking-widest block mb-3">OVERALL VERDICT</Mono>
+                    <Mono className="label-xs text-primary tracking-widest block mb-3">OVERALL VERDICT</Mono>
                     <p className="text-sm leading-relaxed text-foreground">{feedback.verdict}</p>
                   </div>
                 </div>
@@ -917,7 +917,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                     className="figma-card p-6"
                     style={{ borderLeftWidth: 2, borderLeftColor: "#059669" }}
                   >
-                    <Mono className="text-[10px] tracking-widest block mb-4" style={{ color: "#059669" }}>
+                    <Mono className="label-xs tracking-widest block mb-4" style={{ color: "#059669" }}>
                       STRENGTHS
                     </Mono>
                     <ul className="space-y-2.5">
@@ -933,7 +933,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                     className="figma-card p-6"
                     style={{ borderLeftWidth: 2, borderLeftColor: "#b45309" }}
                   >
-                    <Mono className="text-[10px] tracking-widest block mb-4" style={{ color: "#b45309" }}>
+                    <Mono className="label-xs tracking-widest block mb-4" style={{ color: "#b45309" }}>
                       IMPROVE
                     </Mono>
                     <ul className="space-y-2.5">
@@ -950,7 +950,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                 <div className="figma-card p-6" style={{ borderLeftWidth: 2, borderLeftColor: "#4f6e9e" }}>
                   <div className="flex items-center gap-2 mb-3">
                     <Lightbulb size={14} className="text-primary" />
-                    <Mono className="text-[10px] text-primary tracking-widest">SUGGESTED ANSWER</Mono>
+                    <Mono className="label-xs text-primary tracking-widest">SUGGESTED ANSWER</Mono>
                   </div>
                   <p className="text-sm leading-relaxed text-foreground">{feedback.suggestedAnswer}</p>
                 </div>

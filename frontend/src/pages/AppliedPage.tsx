@@ -194,7 +194,7 @@ export function AppliedPage({
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">APPLIED</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">APPLIED</Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
           Application tracker
         </Display>
@@ -212,7 +212,7 @@ export function AppliedPage({
         className="figma-card p-4 sm:p-6 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 min-w-0"
       >
         <label className="sm:col-span-1 lg:col-span-1 min-w-0">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">COMPANY</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">COMPANY</Mono>
           <input
             value={company}
             onChange={(e) => setCompany(e.target.value)}
@@ -222,7 +222,7 @@ export function AppliedPage({
           />
         </label>
         <label className="sm:col-span-1 lg:col-span-2 min-w-0">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">TITLE</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">TITLE</Mono>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -232,7 +232,7 @@ export function AppliedPage({
           />
         </label>
         <label className="min-w-0">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">STATUS</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">STATUS</Mono>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
@@ -246,7 +246,7 @@ export function AppliedPage({
           </select>
         </label>
         <label className="min-w-0">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">APPLIED</Mono>
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">APPLIED</Mono>
           <input
             type="date"
             value={appliedDate}
@@ -265,7 +265,7 @@ export function AppliedPage({
           </button>
         </div>
         <label className="sm:col-span-2 lg:col-span-6 min-w-0">
-          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
             LINK (OPTIONAL)
           </Mono>
           <input
@@ -308,17 +308,17 @@ export function AppliedPage({
                       </Display>
                       <p className="text-sm text-muted-foreground mt-0.5">{app.title}</p>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
-                        <Mono className="text-[10px] text-primary tracking-wide">
+                        <Mono className="label-xs text-primary tracking-wide">
                           {STATUS_LABELS[app.status].toUpperCase()}
                         </Mono>
-                        <Mono className="text-[10px] text-muted-foreground">
+                        <Mono className="label-xs text-muted-foreground">
                           Applied {app.appliedDate || "not set"}
                         </Mono>
-                        <Mono className="text-[10px] text-muted-foreground">
+                        <Mono className="label-xs text-muted-foreground">
                           {app.rounds.length} round{app.rounds.length === 1 ? "" : "s"}
                         </Mono>
                         {practised && (
-                          <Mono className="text-[10px] text-primary">
+                          <Mono className="label-xs text-primary">
                             Practised {practised.scoredCount} of {practised.questionCount}
                             {practised.averageScore === null ? "" : ` · avg ${practised.averageScore}`}
                           </Mono>
@@ -331,7 +331,7 @@ export function AppliedPage({
                     <button
                       type="button"
                       onClick={() => onPrepareInterview(app.id)}
-                      className="flex items-center justify-center bg-primary text-primary-foreground px-3.5 py-2 text-[11px] rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+                      className="flex items-center justify-center bg-primary text-primary-foreground px-3.5 py-2 label-sm rounded-lg font-semibold hover:bg-primary/90 transition-colors"
                       style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
                     >
                       {practised ? "Continue prep" : "Prepare interview"}
@@ -362,7 +362,7 @@ export function AppliedPage({
                   <div className="border-t border-border px-4 sm:px-5 py-5 space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <label className="min-w-0">
-                        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                        <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                           STATUS
                         </Mono>
                         <select
@@ -380,7 +380,7 @@ export function AppliedPage({
                         </select>
                       </label>
                       <label className="min-w-0">
-                        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                        <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                           APPLIED DATE
                         </Mono>
                         <input
@@ -391,7 +391,7 @@ export function AppliedPage({
                         />
                       </label>
                       <label className="min-w-0">
-                        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                        <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                           LINK
                         </Mono>
                         <input
@@ -405,13 +405,13 @@ export function AppliedPage({
 
                     <div>
                       <div className="flex items-center justify-between gap-3 mb-3">
-                        <Mono className="text-[10px] text-muted-foreground tracking-widest">
+                        <Mono className="label-xs text-muted-foreground tracking-widest">
                           INTERVIEW ROUNDS
                         </Mono>
                         <button
                           type="button"
                           onClick={() => addRound(app)}
-                          className="flex items-center gap-1.5 text-[11px] text-primary hover:text-primary/80"
+                          className="flex items-center gap-1.5 label-sm text-primary hover:text-primary/80"
                           style={{ fontFamily: "var(--font-mono)" }}
                         >
                           <Plus size={12} /> ADD ROUND
@@ -440,7 +440,7 @@ export function AppliedPage({
                               <div key={r.id} className="border border-border bg-muted/15 p-4 space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex items-center gap-3">
-                                    <Mono className="text-[11px] text-primary">ROUND</Mono>
+                                    <Mono className="label-sm text-primary">ROUND</Mono>
                                     <input
                                       type="number"
                                       min={1}
@@ -472,7 +472,7 @@ export function AppliedPage({
                                 </div>
 
                                 <label className="block min-w-0">
-                                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                                  <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                                     WHO YOU TALKED WITH
                                   </Mono>
                                   <input
@@ -486,7 +486,7 @@ export function AppliedPage({
                                 </label>
 
                                 <label className="block min-w-0">
-                                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                                  <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                                     QUESTIONS ASKED
                                   </Mono>
                                   <textarea
@@ -500,7 +500,7 @@ export function AppliedPage({
                                 </label>
 
                                 <label className="block min-w-0">
-                                  <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-1.5">
+                                  <Mono className="label-xs text-muted-foreground tracking-widest block mb-1.5">
                                     REFLECTION / NOTES
                                   </Mono>
                                   <textarea
@@ -519,7 +519,7 @@ export function AppliedPage({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
-                      <Mono className="text-[11px] text-muted-foreground">
+                      <Mono className="label-sm text-muted-foreground">
                         {asked.length} collected question{asked.length === 1 ? "" : "s"}
                         {saveState[app.id] === "saved" ? " · Saved" : ""}
                       </Mono>
@@ -569,23 +569,23 @@ export function AppliedPage({
                     {showPlan && (
                       <div className="border border-primary/20 bg-card p-5 space-y-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <Mono className="text-[10px] text-muted-foreground tracking-widest">
+                          <Mono className="label-xs text-muted-foreground tracking-widest">
                             {app.prepPlanAt
                               ? `WRITTEN ${new Date(app.prepPlanAt).toLocaleDateString()}`
                               : "NEXT ROUND PLAN"}
                           </Mono>
-                          <Mono className="text-[10px] text-muted-foreground">
+                          <Mono className="label-xs text-muted-foreground">
                             Add a round, then update the plan
                           </Mono>
                         </div>
                         <div>
-                          <Mono className="text-[10px] text-primary tracking-widest block mb-2">
+                          <Mono className="label-xs text-primary tracking-widest block mb-2">
                             ENCOURAGEMENT
                           </Mono>
                           <p className="text-sm leading-relaxed text-foreground">{showPlan.encouragement}</p>
                         </div>
                         <div>
-                          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+                          <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">
                             FOCUS AREAS
                           </Mono>
                           <ul className="space-y-2">
@@ -598,7 +598,7 @@ export function AppliedPage({
                           </ul>
                         </div>
                         <div>
-                          <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-2">
+                          <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">
                             PRACTICE THESE
                           </Mono>
                           <ul className="space-y-2">
@@ -610,7 +610,7 @@ export function AppliedPage({
                           </ul>
                         </div>
                         <div>
-                          <Mono className="text-[10px] tracking-widest block mb-2" style={{ color: "#059669" }}>
+                          <Mono className="label-xs tracking-widest block mb-2" style={{ color: "#059669" }}>
                             NEXT ACTIONS
                           </Mono>
                           <ul className="space-y-2">

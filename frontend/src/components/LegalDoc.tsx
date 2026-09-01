@@ -18,7 +18,7 @@ export function LegalDoc({
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
-        <Mono className="text-[10px] text-muted-foreground tracking-widest block mb-3">{eyebrow}</Mono>
+        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">{eyebrow}</Mono>
         <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
           {title}
         </Display>
