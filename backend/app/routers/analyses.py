@@ -30,6 +30,10 @@ async def create_analysis(
     db: Client = Depends(user_client),
     user: CurrentUser = Depends(get_current_user),
 ) -> AnalysisResult:
+    # Before the row and before the agent: a run the plan does not cover must not appear in
+    # history, and must not spend a model call on its way to being refused.
+    entitlements.require_analysis(db, user.id)
+
     created = (
         db.table("analyses")
         .insert(

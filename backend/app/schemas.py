@@ -305,6 +305,8 @@ class AccountUsage(BaseModel):
     analysesUsed: int
     analysesLimit: int | None
     """Null means no quota, which is what a staff account has."""
+    analysesLeft: int | None
+    """Null means nothing is stopping the next run: no cap, or no Stripe keys to sell one."""
     periodStart: str
 
 

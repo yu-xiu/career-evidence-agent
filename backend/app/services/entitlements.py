@@ -17,9 +17,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal
 
+from fastapi import HTTPException, status
 from supabase import Client
 
 from ..db import service_client
+from . import billing
 
 log = logging.getLogger(__name__)
 
@@ -102,6 +104,80 @@ def count(db: Client, user_id: str, kind: UsageKind, since: datetime) -> int:
         .execute()
     )
     return result.count if result.count is not None else len(result.data or [])
+
+
+def enforced() -> bool:
+    """Whether a cap bites at all.
+
+    Tied to the Stripe key rather than a flag of its own. Capping someone while there is no
+    way to buy a bigger cap is a broken product, not a paywall, so a deployment with no keys
+    counts usage and stops nobody.
+    """
+    return billing.is_live()
+
+
+@dataclass(frozen=True)
+class Quota:
+    """What one kind of billable action has left in the current period."""
+
+    plan: Plan
+    used: int
+    limit: int | None
+    """None means no quota."""
+
+    @property
+    def left(self) -> int | None:
+        """How many are still covered. None means nothing is stopping the next one."""
+        if self.limit is None or not enforced():
+            return None
+        return max(0, self.limit - self.used)
+
+    @property
+    def reached(self) -> bool:
+        return self.left == 0
+
+
+def analyses_quota(db: Client, user_id: str) -> Quota:
+    plan = plan_for(db, user_id)
+    return Quota(
+        plan=plan,
+        used=count(db, user_id, "analysis", plan.period_start),
+        limit=plan.analyses_limit,
+    )
+
+
+def require_analysis(db: Client, user_id: str) -> None:
+    """Refuse a scored run the plan does not cover.
+
+    Called before the analysis row is written and before any model call, so a refused run
+    costs nothing and leaves no half finished history behind.
+
+    `Quota.reached` is the only place that decides, so what the account page counts down and
+    what this route refuses can never drift apart.
+
+    The 402 body names the plan and the counts. That is what lets the page the person was
+    on offer the upgrade in place, instead of sending them off to compare plans while the
+    job they were about to analyse is still sitting in the form.
+    """
+    quota = analyses_quota(db, user_id)
+    if not quota.reached:
+        return
+
+    log.info("analysis refused user=%s plan=%s used=%s", user_id, quota.plan.id, quota.used)
+    raise HTTPException(
+        status.HTTP_402_PAYMENT_REQUIRED,
+        {
+            "code": "analysis_quota_reached",
+            "message": (
+                f"You have used all {quota.limit} free analyses this month."
+                if quota.plan.id == "free"
+                else f"You have used all {quota.limit} analyses in this billing period."
+            ),
+            "planId": quota.plan.id,
+            "used": quota.used,
+            "limit": quota.limit,
+        },
+    )
 
 
 def record(user_id: str, kind: UsageKind, analysis_id: str | None = None) -> None:

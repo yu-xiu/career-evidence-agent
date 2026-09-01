@@ -85,19 +85,19 @@ async def get_account(
     row = profile.data[0] if profile.data else {}
     name = row.get("display_name") or (user.email.split("@")[0] if user.email else "You")
 
-    plan = entitlements.plan_for(db, user.id)
-    used = entitlements.count(db, user.id, "analysis", plan.period_start)
+    quota = entitlements.analyses_quota(db, user.id)
 
     return AccountOut(
         email=user.email,
         name=name,
         createdAt=row.get("created_at"),
-        planId=plan.id,
-        planName=plan.name,
+        planId=quota.plan.id,
+        planName=quota.plan.name,
         usage=AccountUsage(
-            analysesUsed=used,
-            analysesLimit=plan.analyses_limit,
-            periodStart=plan.period_start.isoformat(),
+            analysesUsed=quota.used,
+            analysesLimit=quota.limit,
+            analysesLeft=quota.left,
+            periodStart=quota.plan.period_start.isoformat(),
         ),
     )
 
