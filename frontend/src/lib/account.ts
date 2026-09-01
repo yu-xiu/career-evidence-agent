@@ -14,6 +14,8 @@ export type AccountSnapshot = {
     analysesUsed: number;
     /** Null means no quota. */
     analysesLimit: number | null;
+    /** Null means nothing is stopping the next run: no cap, or no Stripe keys to sell one. */
+    analysesLeft: number | null;
     periodStart: string;
   };
 };

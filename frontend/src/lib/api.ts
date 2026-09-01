@@ -4,10 +4,13 @@ const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").repla
 
 export class ApiError extends Error {
   status: number;
+  /** Raw `detail` from the API. An object when a route has more to say than one sentence. */
+  detail: unknown;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, detail?: unknown) {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -21,8 +24,14 @@ async function unwrap<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const detail = typeof body?.detail === "string" ? body.detail : "Request failed.";
-    throw new ApiError(detail, response.status);
+    const detail = body?.detail;
+    const message =
+      typeof detail === "string"
+        ? detail
+        : typeof detail?.message === "string"
+          ? detail.message
+          : "Request failed.";
+    throw new ApiError(message, response.status, detail);
   }
   return body as T;
 }

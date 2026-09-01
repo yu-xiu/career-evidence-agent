@@ -73,6 +73,37 @@ export const PLANS: Record<PlanId, PlanDef> = {
   },
 };
 
+/**
+ * A plan that has run out, either because a route said so or because the account page
+ * already counted down to zero. The wording lives in `QuotaWall`, so the same card serves
+ * both and there is only one sentence to keep right.
+ */
+export type QuotaBlock = {
+  planId: PlanId;
+  used: number;
+  limit: number;
+};
+
+/**
+ * Null unless this failure was the quota wall.
+ *
+ * Lets the caller keep the person where they are and offer the upgrade there, rather than
+ * showing the sentence as one more red error line.
+ */
+export function quotaBlockFrom(err: unknown): QuotaBlock | null {
+  if (!(err instanceof ApiError) || err.status !== 402) return null;
+  if (!err.detail || typeof err.detail !== "object") return null;
+
+  const { planId, used, limit } = err.detail as Record<string, unknown>;
+  if (typeof limit !== "number") return null;
+  return {
+    // Staff has no cap, so a wall can only come from Free or a paid plan.
+    planId: planId === "beta_monthly" || planId === "beta_quarterly" ? planId : "free",
+    used: typeof used === "number" ? used : limit,
+    limit,
+  };
+}
+
 const PENDING_KEY = "daresume.checkoutPlan";
 
 export function rememberCheckoutPlan(planId: PaidPlanId): void {

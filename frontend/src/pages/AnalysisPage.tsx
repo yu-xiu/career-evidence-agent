@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Brain, Briefcase, CheckCircle2, FileText, RotateCcw, Shield, Upload } from "lucide-react";
 import { AgentWorkflowView } from "../components/AgentWorkflowView";
 import { AnalysisHistory } from "../components/AnalysisHistory";
 import { AnalysisResultsView } from "../components/AnalysisResultsView";
 import { PageShell } from "../components/PageShell";
+import { QuotaWall } from "../components/QuotaWall";
 import { Display, Mono } from "../components/Typography";
 import { AGENT_STAGES, SAMPLE_JD, SAMPLE_JOB_TITLE, STAGE_DELAYS } from "../data/sample";
 import {
@@ -13,12 +14,61 @@ import {
   runAnalysis,
   type AnalysisSummary,
 } from "../lib/analysis";
+import { getAccount, type AccountSnapshot } from "../lib/account";
+import { quotaBlockFrom, type QuotaBlock } from "../lib/billing";
 import { titleCaseRole } from "../lib/text";
 import type { AnalysisResult, Page } from "../types";
 
 type Phase = "input" | "running" | "opening" | "results";
 
 const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
+
+/** The quota check answers long before the agent does. Holding the stepper back that long
+ *  keeps a refused run from flashing the running screen on its way to the upgrade card. */
+const STEPPER_DELAY_MS = 400;
+
+const DRAFT_KEY = "daresume.analysisDraft";
+
+type Draft = {
+  resumeText: string;
+  jobTitle: string;
+  jdText: string;
+  fileName: string | null;
+  privacyMode: boolean;
+};
+
+/**
+ * Checkout leaves the app, so the form has to survive the round trip on its own.
+ *
+ * Without this, subscribing from the wall means pasting the resume and the job description
+ * again, which is the opposite of what someone who just paid to run this job wants.
+ */
+function saveDraft(draft: Draft): void {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // A blocked or full sessionStorage is not worth failing checkout over.
+  }
+}
+
+function takeDraft(): Draft | null {
+  const raw = sessionStorage.getItem(DRAFT_KEY);
+  sessionStorage.removeItem(DRAFT_KEY);
+  if (!raw) return null;
+  try {
+    const saved = JSON.parse(raw) as Partial<Draft>;
+    if (typeof saved.jdText !== "string") return null;
+    return {
+      resumeText: typeof saved.resumeText === "string" ? saved.resumeText : "",
+      jobTitle: typeof saved.jobTitle === "string" ? saved.jobTitle : "",
+      jdText: saved.jdText,
+      fileName: typeof saved.fileName === "string" ? saved.fileName : null,
+      privacyMode: saved.privacyMode !== false,
+    };
+  } catch {
+    return null;
+  }
+}
 
 type AnalysisPageProps = {
   setPage: (p: Page) => void;
@@ -43,6 +93,8 @@ export function AnalysisPage({
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<AnalysisSummary | null>(null);
+  const [blocked, setBlocked] = useState<QuotaBlock | null>(null);
+  const [account, setAccount] = useState<AccountSnapshot | null>(null);
   const [checking, setChecking] = useState(false);
   // Default on. Analysis does not need a phone number or street address, and leaving them
   // in the prompt is the one privacy leak a toggle can actually prevent.
@@ -87,6 +139,7 @@ export function AnalysisPage({
     let cancelled = false;
     setError(null);
     setDuplicate(null);
+    setBlocked(null);
     setPhase("opening");
     void getAnalysis(analysisId)
       .then((next) => {
@@ -105,6 +158,29 @@ export function AnalysisPage({
     };
   }, [analysisId]);
 
+  /** The count next to the button. A failed read hides the line rather than guessing: the
+   *  route is what actually refuses a run, so a missing count costs nothing. */
+  const loadAccount = useCallback(() => {
+    void getAccount()
+      .then(setAccount)
+      .catch(() => setAccount(null));
+  }, []);
+
+  useEffect(() => {
+    loadAccount();
+  }, [loadAccount]);
+
+  // Coming back from Stripe reloads the app, so the form is restored here rather than kept.
+  useEffect(() => {
+    const draft = takeDraft();
+    if (!draft) return;
+    setResumeText(draft.resumeText);
+    setJobTitle(draft.jobTitle);
+    setJdText(draft.jdText);
+    setFileName(draft.fileName);
+    setPrivacyMode(draft.privacyMode);
+  }, []);
+
   const input = () => ({
     resumeText,
     // Capitalised before it leaves the form, so the stored title is the one shown. It also
@@ -119,6 +195,7 @@ export function AnalysisPage({
    *  slightly different score. So offer the saved result first and let the user pick. */
   const requestAnalysis = async () => {
     setError(null);
+    setBlocked(null);
     setChecking(true);
     try {
       const existing = await matchAnalysis(input());
@@ -136,9 +213,14 @@ export function AnalysisPage({
 
   const startAnalysis = async () => {
     setError(null);
+    setBlocked(null);
     setDuplicate(null);
     setAgentStage(-1);
-    setPhase("running");
+    setChecking(true);
+    const stepper = setTimeout(() => {
+      setChecking(false);
+      setPhase("running");
+    }, STEPPER_DELAY_MS);
     try {
       const next = await runAnalysis(input());
       setAgentStage(AGENT_STAGES.length - 1);
@@ -146,14 +228,23 @@ export function AnalysisPage({
       setPhase("results");
       onOpenResult(next.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Analysis failed.");
+      // A refused run is not a failure to report. The plan ran out, so the page stays put
+      // with the inputs intact and offers the upgrade instead of a red line.
+      const refused = quotaBlockFrom(err);
+      if (refused) setBlocked(refused);
+      else setError(err instanceof Error ? err.message : "Analysis failed.");
       setPhase("input");
+    } finally {
+      clearTimeout(stepper);
+      setChecking(false);
+      loadAccount();
     }
   };
 
   const openPast = (id: string) => {
     setError(null);
     setDuplicate(null);
+    setBlocked(null);
     onOpenResult(id);
   };
 
@@ -182,6 +273,19 @@ export function AnalysisPage({
     jdText.trim().length > 40 ? null : "the job description",
   ].filter(Boolean);
   const canAnalyze = missing.length === 0;
+
+  const usage = account?.usage;
+  const paidPeriod = account?.planId === "beta_monthly" || account?.planId === "beta_quarterly";
+  const period = paidPeriod ? "this billing period" : "this month";
+
+  // Show the wall before the click when the count already says there is nothing left, so a
+  // refused run is not the way someone finds out. `blocked` is the same wall after a 402,
+  // which still guards the race where the count was read a moment too early.
+  const outOfRuns: QuotaBlock | null =
+    account && account.planId !== "staff" && usage?.analysesLimit != null && usage.analysesLeft === 0
+      ? { planId: account.planId, used: usage.analysesUsed, limit: usage.analysesLimit }
+      : null;
+  const wall = blocked ?? outOfRuns;
 
   const reset = () => {
     onCloseResult();
@@ -449,6 +553,16 @@ export function AnalysisPage({
         </p>
       )}
 
+      {wall && (
+        <QuotaWall
+          block={wall}
+          action="run this job"
+          onLeave={() =>
+            saveDraft({ resumeText, jobTitle, jdText, fileName, privacyMode })
+          }
+        />
+      )}
+
       {duplicate && (
         <div
           className="mt-6 bg-card rounded-xl border border-border p-5 min-w-0"
@@ -489,36 +603,47 @@ export function AnalysisPage({
         </div>
       )}
 
-      <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-6 border-t border-border min-w-0">
-        <div>
-          {canAnalyze ? (
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#059669" }} />
-              <Mono className="text-[11px]" style={{ color: "#059669" }}>
-                Ready to analyze
+      {/* Hidden once the wall is up: it already names the count and carries the only button
+          left worth pressing. */}
+      {!wall && (
+        <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-6 border-t border-border min-w-0">
+          <div className="min-w-0">
+            {canAnalyze ? (
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#059669" }} />
+                <Mono className="text-[11px]" style={{ color: "#059669" }}>
+                  Ready to analyze
+                </Mono>
+              </div>
+            ) : (
+              <Mono className="text-[11px] text-muted-foreground">
+                Still needed: {missing.join(", ")}
               </Mono>
-            </div>
-          ) : (
-            <Mono className="text-[11px] text-muted-foreground">
-              Still needed: {missing.join(", ")}
-            </Mono>
-          )}
+            )}
+            {usage && (
+              <Mono className="text-[11px] text-muted-foreground block mt-1.5">
+                {usage.analysesLeft === null
+                  ? `${usage.analysesUsed} ${usage.analysesUsed === 1 ? "analysis" : "analyses"} ${period}`
+                  : `${usage.analysesLeft} of ${usage.analysesLimit} analyses left ${period}`}
+              </Mono>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => void requestAnalysis()}
+            disabled={!canAnalyze || checking}
+            className={`flex items-center gap-2.5 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+              canAnalyze && !checking
+                ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
+                : "bg-muted text-muted-foreground cursor-not-allowed"
+            }`}
+            style={canAnalyze && !checking ? { boxShadow: "0 2px 12px rgba(79,110,158,0.25)" } : undefined}
+          >
+            <Brain size={15} />
+            {checking ? "Checking…" : "Run analysis"}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => void requestAnalysis()}
-          disabled={!canAnalyze || checking}
-          className={`flex items-center gap-2.5 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-            canAnalyze && !checking
-              ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
-              : "bg-muted text-muted-foreground cursor-not-allowed"
-          }`}
-          style={canAnalyze && !checking ? { boxShadow: "0 2px 12px rgba(79,110,158,0.25)" } : undefined}
-        >
-          <Brain size={15} />
-          {checking ? "Checking…" : "Run analysis"}
-        </button>
-      </div>
+      )}
     </PageShell>
   );
 }
