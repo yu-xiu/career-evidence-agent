@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from .config import get_settings
-from .routers import account, analyses, applications, billing, interview, memory
+from .routers import account, analyses, applications, billing, feedback, interview, memory
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
@@ -51,6 +51,7 @@ app.include_router(interview.router)
 app.include_router(applications.router)
 app.include_router(account.router)
 app.include_router(billing.router)
+app.include_router(feedback.router)
 
 
 @app.get("/healthz", tags=["ops"])

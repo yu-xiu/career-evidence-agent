@@ -317,3 +317,16 @@ class AccountOut(BaseModel):
     planId: Literal["free", "beta_monthly", "beta_quarterly", "staff"]
     planName: str
     usage: AccountUsage
+
+
+# ------------------------------------------------------------------- feedback
+
+
+class FeedbackIn(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    replyEmail: str | None = Field(default=None, max_length=320)
+    page: str | None = Field(default=None, max_length=200)
+
+
+class FeedbackOut(BaseModel):
+    status: Literal["sent"]

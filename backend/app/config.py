@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     stripe_success_url: str = "http://localhost:5173/?billing=success"
     stripe_cancel_url: str = "http://localhost:5173/?billing=cancel"
     stripe_portal_return_url: str = "http://localhost:5173/"
+
+    # Public comment widget. Empty RESEND_API_KEY means POST /feedback returns 503.
+    resend_api_key: str = ""
+    feedback_to_email: str = "admin@darluwinai.com"
+    # Resend requires a verified from address. The onboarding address works for tests
+    # to your own inbox. Switch to your domain once Resend verifies it.
+    feedback_from_email: str = "DaResume <onboarding@resend.dev>"
+
     # Requirements scoring below this are sent to the user as a follow-up question.
     confidence_threshold: float = 0.6
     retrieval_top_k: int = 6
