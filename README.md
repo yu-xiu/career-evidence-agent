@@ -172,6 +172,11 @@ Env vars:
 - Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, price ids, success/cancel/portal URLs
 - Feedback: `RESEND_API_KEY`, `FEEDBACK_TO_EMAIL`, `FEEDBACK_FROM_EMAIL` (optional)
 
+Enter email values without quotes. A dotenv file strips wrapping quotes, the Render
+dashboard does not, and Resend rejects a `from` address that carries them. In Resend test
+mode delivery only works to the address that owns the Resend account. Verify a domain to
+send to anything else, then set `FEEDBACK_FROM_EMAIL` to an address on that domain.
+
 Health check: `GET /healthz`. Copy the public API URL after the first deploy.
 
 Stripe Dashboard webhook in production: `https://<api-host>/billing/webhook`. Put that
