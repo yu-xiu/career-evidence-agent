@@ -120,6 +120,7 @@ A `profiles` row means the person finished sign up. `POST /account/register` wri
 | Terms | `/terms` | `TermsPage` | Terms of use |
 | Privacy | `/privacy` | `PrivacyPage` | Privacy policy |
 | Contact | `/contact` | `ContactPage` | Email for Darluwin AI Labs |
+| Feedback | floating widget | `FeedbackWidget` | Leave a comment on any page. `POST /feedback` emails `FEEDBACK_TO_EMAIL` via Resend |
 | Account | `/account` | `AccountPage` | Plan, usage this period, email, Stripe portal, delete account |
 | Analysis | `/analysis`, `/analysis/:id` | `AnalysisPage` + `AnalysisResultsView` | Input, history, results |
 | Experience | `/experience` | `CareerMemoryPage` | Cards, duplicate review, add and edit by hand |
@@ -256,13 +257,15 @@ Match the existing chrome. Do not invent a second look.
 
 **Page header.** Mono eyebrow in tracking-widest (`ANALYSIS`, `EXPERIENCE`). Display title at `clamp(1.75rem, 4vw, 2.25rem)`. One muted sentence under it.
 
-**Type.** `Display` is Bricolage Grotesque. `Mono` is Geist Mono. Body is DM Sans. Eyebrows and button labels are mono, 10 to 12px, letter-spaced.
+**Type.** `Display` is Bricolage Grotesque. `Mono` is Geist Mono. Body is DM Sans. Eyebrows and button labels are mono, 10 to 12px, letter-spaced. Use `label-xs` and `label-sm` for those labels instead of `text-[10px]` or `text-[11px]`: both step up a point on phones, where 10px reads as grit. A `text-*` utility on the same element still wins, so `label-xs sm:text-xs` grows on desktop as before.
+
+**Phones.** Form fields are 16px below `sm`, because iOS Safari zooms the page when a focused field is smaller, which throws the layout off screen. The rule is unlayered in `theme.css` so it beats the Tailwind text utilities on those fields. Do not set an inline `fontSize` on an input or a textarea. Height reservations that keep desktop columns aligned (`min-h-*` on a card row) belong behind the breakpoint where the cards actually sit in a row, or they turn into dead space in a stacked layout.
 
 **Color.** Page background `#f4f6fb`. Cards white. Primary blue `#4f6e9e`. Wordmark ink `#1f2a44`. “Resume” and Sign up green `#34c188`. Strong / match green `#059669`. Partial amber `#b45309`. Destructive rose `#e11d48`.
 
-**Cards.** `bg-card rounded-xl border border-border` plus `--card-shadow`. Interview uses `.figma-card`. Do not add hover lift on ordinary cards. Feature cards on `/features` are the exception: they lift on hover so they read as clickable.
+**Cards.** `bg-card rounded-xl border border-border` plus `--card-shadow`. Interview uses `.figma-card`. Do not add hover lift on cards. Feature cards on `/features` use a More details button so they read as clickable.
 
-**Nav.** Fixed. Inner bar is 56px, plus the device safe area on notched phones. Logo mark 32px, wordmark aligned to it, then a BETA pill (hidden on the smallest phones). Below `lg`, Features and Pricing stay on the bar. Analysis, Interview, Experience, Applied, and auth sit in a More dropdown on the right. Sign up uses brand green. Sign in is an outline.
+**Nav.** Fixed. Inner bar is 56px, plus the device safe area on notched phones. Logo mark 32px, wordmark always beside it, then a BETA pill (hidden below `sm`). At `lg` and up every link sits on the bar with auth on the right. Below `lg` the bar holds the wordmark, a green Sign up for signed out visitors, and a hamburger. Every page link plus Account, Sign in, and Sign out live in that menu, over a scrim, with rows tall enough to tap. Sign up uses brand green. Sign in is an outline.
 
 **Footer.** On every page. Left is `© {year} Darluwin AI Labs`. Terms, Privacy, and Contact are public routes. Right is “Powered by Darluwin AI Labs”.
 
