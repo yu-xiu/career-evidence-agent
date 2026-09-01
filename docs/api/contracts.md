@@ -1,10 +1,19 @@
 # API contracts
 
 Base URL is the FastAPI app. Health check is `GET /healthz` and needs no auth.
+`POST /feedback` is also public (rate limited).
 
 All other routes need `Authorization: Bearer <supabase access token>`.
 
 JSON bodies and responses use camelCase.
+
+## Feedback
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/feedback` | Send a comment from the floating widget. Emails `FEEDBACK_TO_EMAIL` via Resend. |
+
+Body: `{ message, replyEmail?, page? }`. Returns `{ status: "sent" }`. Needs `RESEND_API_KEY`. Without it the route returns 503.
 
 ## Account
 
