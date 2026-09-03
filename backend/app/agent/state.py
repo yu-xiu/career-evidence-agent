@@ -186,6 +186,34 @@ class EvidenceItem(TypedDict):
     resumeEvidence: str
 
 
+UNREAD_EVIDENCE = "This requirement could not be read on this run."
+
+
+def unread_requirement(requirement: dict[str, Any]) -> EvidenceItem:
+    """A requirement whose model call failed, recorded as no opinion rather than dropped.
+
+    Dropping it is the tempting option and the wrong one. The overall score is an average
+    over whatever ends up in this list, so a silently missing row raises the score, and
+    the requirement disappears from the evidence map as if the job had never asked for it.
+
+    Zero confidence does the real work. `requirement_score` folds confidence toward the
+    middle of the scale, so a zero puts this row on the neutral score whatever status it
+    carries, which is the only honest answer when nothing was read. The status is `partial`
+    because the column allows three values and that is the one claiming least about the
+    resume. `UNREAD_EVIDENCE` marks the row so later steps can tell it apart from a real
+    half match: see the rewrites route, which has nothing to sharpen here.
+    """
+    return {
+        "requirement": requirement["text"],
+        "requirementLabel": requirement.get("label") or requirement["text"],
+        "category": requirement.get("category", "General"),
+        "status": "partial",
+        "confidence": 0.0,
+        "evidenceLabel": "",
+        "resumeEvidence": UNREAD_EVIDENCE,
+    }
+
+
 class TraceEvent(TypedDict):
     step: str
     label: str

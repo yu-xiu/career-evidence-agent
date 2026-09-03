@@ -1,5 +1,6 @@
 """OpenAI access: one structured-output helper and one embedding helper."""
 
+import asyncio
 from functools import lru_cache
 from typing import TypeVar
 
@@ -14,7 +15,19 @@ T = TypeVar("T", bound=BaseModel)
 
 @lru_cache
 def _client() -> AsyncOpenAI:
-    return AsyncOpenAI(api_key=get_settings().openai_api_key)
+    """One shared client, with the timeout and the retry budget both set on purpose.
+
+    The SDK already retries connection errors, 429s, and 5xx twice with backoff, so that
+    number is passed in only to pin it rather than to change it. The timeout is the part
+    that matters: the default read timeout is 600 seconds, long enough that a single
+    stalled call outlives every proxy between here and the browser.
+    """
+    settings = get_settings()
+    return AsyncOpenAI(
+        api_key=settings.openai_api_key,
+        timeout=settings.llm_timeout_seconds,
+        max_retries=settings.llm_max_retries,
+    )
 
 
 async def structured(
@@ -33,20 +46,26 @@ async def structured(
     `label` names the step this call belongs to, so a run can be costed per node rather
     than as one opaque total.
 
+    Raises `TimeoutError` once the deadline passes. The per-attempt timeout on the client
+    cannot do this job alone, because the retries multiply it.
+
     Note there is no temperature knob: the GPT-5 family rejects any value other than
     the default. Determinism comes from the schema and the prompts instead.
     """
     settings = get_settings()
     resolved = model or settings.chat_model
     extra = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
-    completion = await _client().beta.chat.completions.parse(
-        model=resolved,
-        messages=[
-            {"role": "system", "content": system},
-            {"role": "user", "content": user},
-        ],
-        response_format=schema,
-        **extra,
+    completion = await asyncio.wait_for(
+        _client().beta.chat.completions.parse(
+            model=resolved,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            response_format=schema,
+            **extra,
+        ),
+        timeout=settings.llm_deadline_seconds,
     )
     usage.record(label, resolved, completion.usage)
     parsed = completion.choices[0].message.parsed
@@ -59,10 +78,13 @@ async def embed(texts: list[str], label: str = "embed") -> list[list[float]]:
     if not texts:
         return []
     settings = get_settings()
-    resp = await _client().embeddings.create(
-        model=settings.embedding_model,
-        dimensions=settings.embedding_dimensions,
-        input=texts,
+    resp = await asyncio.wait_for(
+        _client().embeddings.create(
+            model=settings.embedding_model,
+            dimensions=settings.embedding_dimensions,
+            input=texts,
+        ),
+        timeout=settings.llm_deadline_seconds,
     )
     usage.record(label, settings.embedding_model, resp.usage)
     return [item.embedding for item in resp.data]

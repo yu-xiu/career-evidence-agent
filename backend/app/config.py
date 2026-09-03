@@ -23,6 +23,19 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = 1536
 
+    # A model call has to fail in bounded time. An analysis is one synchronous request and
+    # the evaluate step runs twelve calls inside it, so a single stuck call holds the whole
+    # thing open. The SDK defaults to a 600 second read timeout, which for this shape of
+    # request is the same as no timeout at all.
+    #
+    # `llm_timeout_seconds` bounds one attempt. `llm_max_retries` is the SDK's own default,
+    # named here so a future release cannot change the retry budget under us. Three attempts
+    # can outrun the deadline, which is deliberate: `llm_deadline_seconds` is the ceiling on
+    # one logical call, and retries fit inside it if there is room.
+    llm_timeout_seconds: float = 45.0
+    llm_max_retries: int = 2
+    llm_deadline_seconds: float = 90.0
+
     allowed_origins: str = "http://localhost:5173"
 
     # Stripe Checkout. Empty means POST /billing/checkout returns 503.

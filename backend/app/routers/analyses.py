@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from supabase import Client
 
 from ..agent.graph import AnalysisAgent
+from ..agent.state import UNREAD_EVIDENCE
 from ..auth import CurrentUser, get_current_user
 from ..db import user_client
 from ..schemas import (
@@ -175,6 +176,9 @@ async def rewrites(
         .data
         or []
     )
+    # A requirement the evaluate step could not read is filed as a partial, so it arrives
+    # in this query, but there is no resume line behind it and nothing here to sharpen.
+    rows = [row for row in rows if (row.get("resume_evidence") or "") != UNREAD_EVIDENCE]
     if not rows:
         return []
 

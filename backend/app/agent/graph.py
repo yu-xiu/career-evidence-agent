@@ -15,6 +15,7 @@ Each node appends to `trace`, which is what the UI shows while the run is in fli
 """
 
 import asyncio
+import logging
 
 from langgraph.graph import END, START, StateGraph
 from supabase import Client
@@ -37,7 +38,10 @@ from .state import (
     RewriteSet,
     Verdict,
     trace_event,
+    unread_requirement,
 )
+
+log = logging.getLogger(__name__)
 
 STATUS_SCORE = {"match": 100, "partial": 55, "gap": 10}
 BAR_COLORS = ["bg-[#4361ee]", "bg-chart-3", "bg-destructive"]
@@ -57,6 +61,20 @@ def _clean_bullet_body(body: str) -> str:
         for line in body.splitlines()
     ]
     return "\n".join(line for line in lines if line)
+
+
+def unscanned_gap() -> GapSuggestion:
+    """What one requirement gets when its scan call fails.
+
+    Says so plainly rather than reading as "Experience has nothing for this", which is the
+    same shape of answer and a very different claim.
+    """
+    return GapSuggestion(
+        closest=None,
+        assessment="Experience could not be searched for this one on this run.",
+        actions=[],
+    )
+
 
 class AnalysisAgent:
     """Holds the per-run dependencies the graph nodes need."""
@@ -255,20 +273,43 @@ class AnalysisAgent:
         }
 
     async def evaluate(self, state: AgentState) -> AgentState:
+        """Judge every requirement, and survive the ones that cannot be judged.
+
+        Twelve calls go out at once and any of them can time out or come back unparsable.
+        A bare gather raises the first of those out of the node, which throws away eleven
+        verdicts that were already in hand and costs the user the whole analysis. The
+        failures are collected instead and stand down to no opinion, so one bad call costs
+        one row.
+        """
         resume = _safe(state["resume_text"], state)
-        evidence = await asyncio.gather(
-            *(self._evaluate_one(req, resume) for req in state["requirements"])
+        settled = await asyncio.gather(
+            *(self._evaluate_one(req, resume) for req in state["requirements"]),
+            return_exceptions=True,
         )
+
+        evidence: list[EvidenceItem] = []
+        unread = 0
+        for requirement, result in zip(state["requirements"], settled, strict=True):
+            if isinstance(result, BaseException):
+                log.warning(
+                    "evaluate failed on %r, standing it down: %s",
+                    requirement.get("label") or requirement["text"],
+                    type(result).__name__,
+                )
+                evidence.append(unread_requirement(requirement))
+                unread += 1
+            else:
+                evidence.append(result)
+
         matched = sum(1 for e in evidence if e["status"] == "match")
+        detail = f"{matched}/{len(evidence)} requirements fully evidenced"
+        if unread:
+            detail += f" · {unread} could not be read"
         return {
-            "evidence": list(evidence),
+            "evidence": evidence,
             "trace": [
                 *state.get("trace", []),
-                trace_event(
-                    "evaluate",
-                    "Scoring your resume",
-                    f"{matched}/{len(evidence)} requirements fully evidenced",
-                ),
+                trace_event("evaluate", "Scoring your resume", detail),
             ],
         }
 
@@ -328,11 +369,26 @@ class AnalysisAgent:
 
         Deliberately outside the graph. This runs when the user asks for it, not on every
         analysis, so it costs nothing for the majority of runs nobody follows up on.
+
+        Failures stand down one at a time, as in `evaluate`. This one is asked for by hand
+        and the whole result is then cached on the row, so losing all of it to one bad call
+        would mean the user clicks again and pays again for the answers that did arrive.
         """
         results = await asyncio.gather(
-            *(self._scan_one(req, resume) for req in requirements)
+            *(self._scan_one(req, resume) for req in requirements),
+            return_exceptions=True,
         )
-        return list(zip(requirements, results, strict=True))
+
+        out: list[tuple[str, GapSuggestion]] = []
+        for requirement, result in zip(requirements, results, strict=True):
+            if isinstance(result, BaseException):
+                log.warning(
+                    "workspace scan failed on %r: %s", requirement, type(result).__name__
+                )
+                out.append((requirement, unscanned_gap()))
+            else:
+                out.append((requirement, result))
+        return out
 
     async def _scan_one(self, requirement: str, resume: str) -> GapSuggestion:
         chunks = await memory_service.search(self.db, self.user_id, requirement)
