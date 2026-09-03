@@ -8,6 +8,13 @@ import {
   verifySignupCode,
   type AuthUser,
 } from "../lib/auth";
+import {
+  mapAuthError,
+  MAX_PASSWORD_LENGTH,
+  SIGNUP_PASSWORD_HINT,
+  signInBackoffMs,
+  signupPasswordIssue,
+} from "../lib/password";
 import { Display, Mono } from "./Typography";
 
 export type AuthMode = "signin" | "signup";
@@ -65,6 +72,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signInFailures, setSignInFailures] = useState(0);
 
   useEffect(() => {
     setStep("form");
@@ -72,6 +80,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
     setCode("");
     setBanner(null);
     setPassword("");
+    setSignInFailures(0);
   }, [mode]);
 
   useEffect(() => {
@@ -103,7 +112,12 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
     try {
       await signInWithOAuth(provider, isSignup ? "signup" : "signin");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "OAuth failed.");
+      setError(
+        mapAuthError(
+          err,
+          provider === "google" ? "Could not start Google sign in." : "Could not start GitHub sign in.",
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -111,6 +125,22 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
+
+    if (isSignup) {
+      const issue = signupPasswordIssue(password, email);
+      if (issue) {
+        setError(issue);
+        return;
+      }
+    } else {
+      const waitMs = signInBackoffMs(signInFailures);
+      if (waitMs > 0) {
+        setLoading(true);
+        await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+      }
+    }
+
     setError(null);
     setLoading(true);
     try {
@@ -125,10 +155,12 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
         }
       } else {
         const user = await signInWithEmail(email, password);
+        setSignInFailures(0);
         onSuccess(user);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      if (!isSignup) setSignInFailures((n) => n + 1);
+      setError(mapAuthError(err, "Something went wrong. Try again."));
     } finally {
       setLoading(false);
     }
@@ -142,7 +174,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
       const user = await verifySignupCode(email, code);
       onSuccess(user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed.");
+      setError(mapAuthError(err, "That code did not match. Try again."));
     } finally {
       setLoading(false);
     }
@@ -156,7 +188,7 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
       setBanner(`New code sent to ${email}.`);
       setCode("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resend code.");
+      setError(mapAuthError(err, "Could not resend the code. Try again."));
     } finally {
       setLoading(false);
     }
@@ -310,9 +342,9 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
+                      maxLength={MAX_PASSWORD_LENGTH}
                       className="w-full h-10 bg-muted/40 border border-border rounded-lg pl-9 pr-10 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/40"
-                      placeholder="At least 6 characters"
+                      placeholder={isSignup ? "At least 12 characters" : "Your password"}
                     />
                     <button
                       type="button"
@@ -323,6 +355,11 @@ export function AuthModal({ mode, onClose, onSwitchMode, onSuccess, notice }: Au
                       {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                     </button>
                   </div>
+                  {isSignup && (
+                    <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                      {SIGNUP_PASSWORD_HINT}
+                    </p>
+                  )}
                 </label>
 
                 {error && <p className="text-sm text-destructive leading-relaxed">{error}</p>}

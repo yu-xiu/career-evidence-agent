@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { apiSend } from "./api";
+import { signupPasswordIssue } from "./password";
 import { supabase } from "./supabase";
 
 export type AuthUser = {
@@ -226,6 +227,8 @@ export async function startSignup(
   password: string,
 ): Promise<SignupResult> {
   const trimmed = email.trim().toLowerCase();
+  const issue = signupPasswordIssue(password, trimmed);
+  if (issue) throw new Error(issue);
   const { data, error } = await supabase.auth.signUp({
     email: trimmed,
     password,

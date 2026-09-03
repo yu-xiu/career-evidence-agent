@@ -71,3 +71,45 @@ export function pathFor(route: AppRoute): string {
 export function readRoute(): AppRoute {
   return parsePath(window.location.pathname);
 }
+
+const PENDING_ROUTE_KEY = "daresume.pendingRoute";
+const PENDING_ROUTE_TTL_MS = 10 * 60 * 1000;
+
+function asRoute(value: unknown): AppRoute | null {
+  if (!value || typeof value !== "object") return null;
+  const page = (value as { page?: unknown }).page;
+  if (typeof page !== "string" || !Object.prototype.hasOwnProperty.call(PAGE_PATH, page)) {
+    return null;
+  }
+  return value as AppRoute;
+}
+
+/** Survives a Google / GitHub round trip, which wipes in-memory refs. */
+export function rememberPendingRoute(route: AppRoute): void {
+  try {
+    localStorage.setItem(PENDING_ROUTE_KEY, JSON.stringify({ route, at: Date.now() }));
+  } catch {
+    // Private mode. The in-memory copy in App still covers email sign in.
+  }
+}
+
+export function clearPendingRoute(): void {
+  try {
+    localStorage.removeItem(PENDING_ROUTE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function takePendingRoute(): AppRoute | null {
+  try {
+    const raw = localStorage.getItem(PENDING_ROUTE_KEY);
+    localStorage.removeItem(PENDING_ROUTE_KEY);
+    if (!raw) return null;
+    const stash = JSON.parse(raw) as { route?: unknown; at?: number };
+    if (typeof stash.at !== "number" || Date.now() - stash.at > PENDING_ROUTE_TTL_MS) return null;
+    return asRoute(stash.route);
+  } catch {
+    return null;
+  }
+}

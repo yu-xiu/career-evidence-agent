@@ -8,9 +8,12 @@ import { isConfigured } from "./lib/supabase";
 import { ApiError } from "./lib/api";
 import { rememberCheckoutPlan, startCheckout, takeCheckoutPlan } from "./lib/billing";
 import {
+  clearPendingRoute,
   isPublicPage,
   pathFor,
   readRoute,
+  rememberPendingRoute,
+  takePendingRoute,
   type AppRoute,
 } from "./lib/route";
 import { AccountPage } from "./pages/AccountPage";
@@ -77,6 +80,7 @@ export default function App() {
   const go = (route: AppRoute, mode: "push" | "replace" = "push", authed: AuthUser | null = user) => {
     if (!isPublicPage(route.page) && !authed) {
       pendingRoute.current = route;
+      rememberPendingRoute(route);
       setAuthNotice(null);
       // Guest has no session yet, so the default ask is to create an account.
       setAuthMode("signup");
@@ -86,11 +90,53 @@ export default function App() {
     writeUrl(route, mode);
   };
 
+  const takePending = (): AppRoute | null => {
+    const fromRef = pendingRoute.current;
+    pendingRoute.current = null;
+    return fromRef ?? takePendingRoute();
+  };
+
+  const dropPending = () => {
+    pendingRoute.current = null;
+    clearPendingRoute();
+  };
+
+  const runCheckout = async (planId: PaidPlanId) => {
+    setCheckoutError(null);
+    setBusyPlan(planId);
+    try {
+      await startCheckout(planId);
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : "Could not start checkout. Try again.";
+      setCheckoutError(message);
+    } finally {
+      setBusyPlan(null);
+    }
+  };
+
+  const continueAfterAuth = (next: AuthUser): boolean => {
+    const checkout = takeCheckoutPlan();
+    if (checkout) {
+      dropPending();
+      go({ page: "pricing" }, "replace", next);
+      void runCheckout(checkout);
+      return true;
+    }
+    const pending = takePending();
+    if (pending) {
+      go(pending, "replace", next);
+      return true;
+    }
+    return false;
+  };
+
   useEffect(() => {
     const onPop = () => {
       const route = readRoute();
       if (!isPublicPage(route.page) && !userRef.current) {
         pendingRoute.current = route;
+        rememberPendingRoute(route);
         setAuthNotice(null);
         setAuthMode("signup");
         setPage("landing");
@@ -113,6 +159,13 @@ export default function App() {
         setUser(next);
         if (!bootApplied.current) {
           bootApplied.current = true;
+          const oauthReturn =
+            window.location.search.includes("code=") ||
+            window.location.hash.includes("access_token");
+          if (next && (pendingRoute.current || oauthReturn) && continueAfterAuth(next)) {
+            setAuthMode(null);
+            return;
+          }
           const route = readRoute();
           if (isPublicPage(route.page)) {
             applyRoute(route);
@@ -122,17 +175,14 @@ export default function App() {
             applyRoute(route);
           } else {
             pendingRoute.current = route;
+            rememberPendingRoute(route);
             setAuthNotice(null);
             setAuthMode("signup");
           }
           return;
         }
-        if (next && pendingRoute.current) {
-          const route = pendingRoute.current;
-          pendingRoute.current = null;
+        if (next && continueAfterAuth(next)) {
           setAuthMode(null);
-          applyRoute(route);
-          writeUrl(route, "replace");
         }
       },
       onRejected: (message) => {
@@ -151,7 +201,9 @@ export default function App() {
 
   const tryFeature = (target: Page) => {
     if (!user) {
-      pendingRoute.current = { page: target };
+      const route: AppRoute = { page: target };
+      pendingRoute.current = route;
+      rememberPendingRoute(route);
       setAuthNotice(null);
       setAuthMode("signup");
       return;
@@ -165,20 +217,6 @@ export default function App() {
       return;
     }
     go({ page: "analysis" }, "replace");
-  };
-
-  const runCheckout = async (planId: PaidPlanId) => {
-    setCheckoutError(null);
-    setBusyPlan(planId);
-    try {
-      await startCheckout(planId);
-    } catch (err) {
-      const message =
-        err instanceof ApiError ? err.message : "Could not start checkout. Try again.";
-      setCheckoutError(message);
-    } finally {
-      setBusyPlan(null);
-    }
   };
 
   const selectPlan = (planId: PlanId) => {
@@ -217,9 +255,15 @@ export default function App() {
         }}
       />
       <div className="flex-1 flex flex-col min-w-0">
-        {page === "landing" && <LandingPage setPage={requireAuth} />}
+        {page === "landing" && (
+          <LandingPage setPage={requireAuth} onStartAnalysis={() => tryFeature("analysis")} />
+        )}
         {page === "features" && !featureSlug && (
-          <FeaturesPage onOpenFeature={(slug) => go({ page: "features", featureSlug: slug })} />
+          <FeaturesPage
+            signedIn={Boolean(user)}
+            onOpenFeature={(slug) => go({ page: "features", featureSlug: slug })}
+            onStart={() => tryFeature("analysis")}
+          />
         )}
         {page === "features" && featureSlug && (
           <FeatureDetailPage
@@ -287,7 +331,7 @@ export default function App() {
           onClose={() => {
             setAuthMode(null);
             setAuthNotice(null);
-            pendingRoute.current = null;
+            dropPending();
           }}
           onSwitchMode={(mode) => {
             setAuthNotice(null);
@@ -297,18 +341,7 @@ export default function App() {
             setUser(next);
             setAuthMode(null);
             setAuthNotice(null);
-            const checkout = takeCheckoutPlan();
-            if (checkout) {
-              pendingRoute.current = null;
-              go({ page: "pricing" }, "replace", next);
-              void runCheckout(checkout);
-              return;
-            }
-            if (pendingRoute.current) {
-              const route = pendingRoute.current;
-              pendingRoute.current = null;
-              go(route, "replace", next);
-            }
+            continueAfterAuth(next);
           }}
         />
       )}

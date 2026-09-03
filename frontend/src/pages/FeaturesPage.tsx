@@ -1,10 +1,30 @@
+import { ArrowRight } from "lucide-react";
 import { PageShell } from "../components/PageShell";
 import { Display, Mono } from "../components/Typography";
 import { FEATURES, type FeatureSlug } from "../data/features";
 
 const CARD_SHADOW = "shadow-[0_2px_12px_rgba(26,31,54,0.05)]";
 
-export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureSlug) => void }) {
+type FeaturesPageProps = {
+  signedIn: boolean;
+  onOpenFeature: (slug: FeatureSlug) => void;
+  onStart: () => void;
+};
+
+function StartButton({ signedIn, onStart }: { signedIn: boolean; onStart: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onStart}
+      className="w-full sm:w-auto justify-center bg-brand-accent text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-accent/90 active:scale-[0.98] transition-all inline-flex items-center gap-2"
+    >
+      {signedIn ? "Try analysis" : "Create account"}
+      <ArrowRight size={15} />
+    </button>
+  );
+}
+
+export function FeaturesPage({ signedIn, onOpenFeature, onStart }: FeaturesPageProps) {
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
@@ -16,6 +36,9 @@ export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureS
           Map a job description to proof on your resume, then close the gaps. The score uses the resume only. It
           never invents experience.
         </p>
+        <div className="mt-5">
+          <StartButton signedIn={signedIn} onStart={onStart} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 min-w-0">
@@ -36,6 +59,10 @@ export function FeaturesPage({ onOpenFeature }: { onOpenFeature: (slug: FeatureS
             </span>
           </button>
         ))}
+      </div>
+
+      <div className="mt-10">
+        <StartButton signedIn={signedIn} onStart={onStart} />
       </div>
     </PageShell>
   );

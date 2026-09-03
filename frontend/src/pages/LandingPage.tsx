@@ -26,7 +26,13 @@ const CLAIMS = [
   },
 ];
 
-export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
+export function LandingPage({
+  setPage,
+  onStartAnalysis,
+}: {
+  setPage: (p: Page) => void;
+  onStartAnalysis: () => void;
+}) {
   const showSample = () => {
     document.getElementById(SHOWCASE_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -66,7 +72,7 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
           <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3 sm:gap-4">
             <button
               type="button"
-              onClick={() => setPage("analysis")}
+              onClick={onStartAnalysis}
               className="w-full sm:w-auto justify-center bg-primary text-primary-foreground px-7 py-3.5 rounded-xl text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center gap-2"
               style={{ boxShadow: "0 2px 12px rgba(79,110,158,0.30)" }}
             >
@@ -130,7 +136,7 @@ export function LandingPage({ setPage }: { setPage: (p: Page) => void }) {
         <div className="mt-6 flex justify-center">
           <button
             type="button"
-            onClick={() => setPage("analysis")}
+            onClick={onStartAnalysis}
             className="w-full sm:w-auto bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
             style={{ boxShadow: "0 2px 12px rgba(79,110,158,0.25)" }}
           >
