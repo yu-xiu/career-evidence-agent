@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DuplicateReview } from "../components/DuplicateReview";
@@ -41,10 +41,16 @@ export function CareerMemoryPage() {
   // dialog name what it is about to delete.
   const [pendingDelete, setPendingDelete] = useState<MemoryEntry | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
+  const addFormRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void refresh();
   }, []);
+
+  useEffect(() => {
+    if (!adding) return;
+    addFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [adding]);
 
   async function refresh() {
     setLoading(true);
@@ -149,13 +155,19 @@ export function CareerMemoryPage() {
 
       <div className="mt-8">
         {adding ? (
-          <EntryForm
-            onCancel={() => setAdding(false)}
-            onSaved={(entry) => {
-              setEntries((current) => [entry, ...current]);
-              setAdding(false);
-            }}
-          />
+          <div
+            ref={addFormRef}
+            className="scroll-mt-[var(--nav-offset)]"
+            style={{ minHeight: "calc(100dvh - var(--nav-offset) - 2.5rem)" }}
+          >
+            <EntryForm
+              onCancel={() => setAdding(false)}
+              onSaved={(entry) => {
+                setEntries((current) => [entry, ...current]);
+                setAdding(false);
+              }}
+            />
+          </div>
         ) : (
           <button
             type="button"
@@ -163,10 +175,10 @@ export function CareerMemoryPage() {
               setEditingId(null);
               setAdding(true);
             }}
-            className="flex items-center gap-2 border border-dashed border-border bg-card hover:border-primary/40 hover:bg-primary/5 hover:text-primary px-5 py-2.5 rounded-lg text-sm text-muted-foreground transition-colors"
+            className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             <Plus size={14} />
-            Add an entry
+            Add new
           </button>
         )}
       </div>
@@ -401,7 +413,7 @@ function EntryForm({
   return (
     <form
       onSubmit={(e) => void submit(e)}
-      className={`bg-card rounded-xl border border-border p-5 sm:p-6 space-y-3 ${editing ? "" : "max-w-xl"}`}
+      className="bg-card rounded-xl border border-border p-5 sm:p-6 space-y-3"
       style={{ boxShadow: CARD_SHADOW }}
     >
       {editing && (
