@@ -115,7 +115,10 @@ Create a project. In the SQL editor, run every file in `backend/migrations/` in 
 In **Authentication → Providers**, enable Email. For the six-digit signup code, put
 `{{ .Token }}` in the Confirm signup template. For local speed, you can turn Confirm email off.
 
-Enable Google and GitHub when you want those buttons. See [`docs/features/auth.md`](docs/features/auth.md).
+Enable Google and GitHub when you want those buttons. See [`docs/features/auth-spec.md`](docs/features/auth-spec.md).
+
+Set **Authentication → Providers → Email** minimum password length to 12, leave the
+character-class checkboxes off, and turn on leaked password protection.
 
 ### 2. Backend
 
@@ -246,8 +249,12 @@ The agent must not invent experience. A gap stays a gap until the resume can pro
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Stack, graph, scoring, database, UI rules, constraints |
 | [`docs/api/contracts.md`](docs/api/contracts.md) | HTTP routes and bodies |
 | [`docs/database/schema.md`](docs/database/schema.md) | Tables |
-| [`docs/features/auth.md`](docs/features/auth.md) | Sign up / sign in / OAuth |
-| [`docs/features/pricing.md`](docs/features/pricing.md) | Plans and quotas |
+| [`docs/features/auth-spec.md`](docs/features/auth-spec.md) | Sign up, passwords, OAuth, session |
+| [`docs/features/resume-analysis-spec.md`](docs/features/resume-analysis-spec.md) | Scoring and Job Match |
+| [`docs/features/evidence-spec.md`](docs/features/evidence-spec.md) | Evidence Map and Evidence Agent |
+| [`docs/features/resume-edits-spec.md`](docs/features/resume-edits-spec.md) | Resume Edits |
+| [`docs/features/experience-spec.md`](docs/features/experience-spec.md) | Experience store |
+| [`docs/features/interview-spec.md`](docs/features/interview-spec.md) | Interview practice |
+| [`docs/features/applied-spec.md`](docs/features/applied-spec.md) | Application tracker |
+| [`docs/features/pricing-spec.md`](docs/features/pricing-spec.md) | Plans and quotas |
 | [`docs/features/pricing-playbook.md`](docs/features/pricing-playbook.md) | Stripe wiring recipe |
-| [`docs/features/resume-analysis.md`](docs/features/resume-analysis.md) | Analysis product notes |
-| [`docs/features/interview-memory.md`](docs/features/interview-memory.md) | Interview and Experience |
