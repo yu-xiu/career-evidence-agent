@@ -12,6 +12,7 @@ API shapes live in [`docs/api/contracts.md`](docs/api/contracts.md).
 | --- | --- |
 | `frontend/` | React SPA (Vite, TypeScript, Tailwind). Talks to Supabase Auth and the FastAPI API. |
 | `backend/` | FastAPI API, LangGraph scoring graph, Stripe and Resend integrations. |
+| `backend/tests/` | Pytest for scoring, rewrite checks, fingerprints, dedup, and LLM fallback. No OpenAI, no database. |
 | `backend/migrations/` | Source of truth for Postgres. Run in order in the Supabase SQL editor. |
 | `docs/` | API contracts, schema, feature notes. |
 | `ARCHITECTURE.md` | Current system picture, scoring rules, UI conventions, hard constraints. |
@@ -139,6 +140,13 @@ uvicorn app.main:app --reload --port 8000
 
 Check with `curl localhost:8000/healthz`. Interactive docs: `localhost:8000/docs`.
 
+Scoring, rewrite verification, fingerprints, Experience dedup, and the evaluate
+fallback are covered by pytest. They mock the model and never open Postgres:
+
+```bash
+python -m pytest -q
+```
+
 ### 3. Frontend
 
 ```bash
@@ -218,8 +226,8 @@ OAuth `redirectTo` is `window.location.origin`. A missing Redirect URL breaks Go
 
 1. Paste a job title and JD, upload or paste a resume. The file is parsed server-side and not stored.
 2. Before a new run, the app looks up this resume, title, and JD. Open the saved result or run again.
-3. LangGraph extracts requirements, scores each against the resume only, writes a verdict, then files new resume entries into Experience.
-4. Resume Edits and the Evidence Agent run later, on request. Rewrites retouch partial bullets. Scan searches Experience for gaps. Neither changes the score.
+3. LangGraph extracts requirements, scores each against the resume only, writes a verdict, then files new resume entries into Experience. Each model call has a 45 second attempt timeout and a 90 second deadline. If one requirement times out, that row stands down to no opinion (confidence 0) and the rest of the run still finishes.
+4. Resume Edits and the Evidence Agent run later, on request. Rewrites retouch partial bullets. Scan searches Experience for gaps. Neither changes the score. A scan call that fails says the search could not run, not that Experience is empty.
 
 The agent must not invent experience. A gap stays a gap until the resume can prove it.
 
