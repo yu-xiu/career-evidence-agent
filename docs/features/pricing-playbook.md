@@ -2,7 +2,7 @@
 
 A reusable recipe for a public pricing page plus Stripe subscriptions. Copy the pattern into another app. Swap the plan names, copy, and quotas. Do not copy secrets, price ids, or live customer data from any project.
 
-This file is the how. Product-specific numbers live in that app's own pricing notes.
+This file is the how. Product-specific numbers live in [`pricing-spec.md`](./pricing-spec.md).
 
 ## What you are building
 

@@ -1,8 +1,8 @@
-# Pricing
+# Pricing spec
 
 This file is the product: names, caps, and what is wired. For a copyable recipe with no live numbers or secrets, see [`pricing-playbook.md`](./pricing-playbook.md).
 
-Public page. Three columns on a wide screen: Free, Beta Pro monthly, Beta Pro quarterly. Stacked on a phone.
+Public page `/pricing`. Three columns on a wide screen: Free, Beta Pro monthly, Beta Pro quarterly. Stacked on a phone.
 
 ## Plans
 
