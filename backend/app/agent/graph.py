@@ -18,6 +18,7 @@ import asyncio
 import logging
 
 from langgraph.graph import END, START, StateGraph
+from postgrest.exceptions import APIError
 from supabase import Client
 
 from ..config import get_settings
@@ -179,19 +180,27 @@ class AnalysisAgent:
             # rewording, and it is not sure enough to act on, so the user is asked.
             resembles = await self._resembles_existing(entry)
             if resembles:
-                self.db.table("memory_duplicates").insert(
-                    {
-                        "user_id": self.user_id,
-                        "kind": entry["kind"],
-                        "title": entry["title"],
-                        "body": entry["body"],
-                        "metadata": entry["metadata"],
-                        "similar_to": resembles[0],
-                        "similarity": resembles[1],
-                    }
-                ).execute()
-                flagged += 1
-                continue
+                try:
+                    self.db.table("memory_duplicates").insert(
+                        {
+                            "user_id": self.user_id,
+                            "kind": entry["kind"],
+                            "title": entry["title"],
+                            "body": entry["body"],
+                            "metadata": entry["metadata"],
+                            "similar_to": resembles[0],
+                            "similarity": resembles[1],
+                        }
+                    ).execute()
+                    flagged += 1
+                    continue
+                except APIError as exc:
+                    if exc.code != "PGRST205":
+                        raise
+                    log.warning(
+                        "memory_duplicates is missing. Run backend/migrations/0007_duplicate_review.sql "
+                        "in the Supabase SQL editor. Filing this entry as new instead of parking it."
+                    )
 
             stored = self.db.table("memory_entries").insert(entry).execute().data[0]
             await memory_service.reindex_entry(self.db, self.user_id, stored)

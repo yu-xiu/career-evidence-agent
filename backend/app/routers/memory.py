@@ -1,4 +1,7 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from postgrest.exceptions import APIError
 from supabase import Client
 
 from ..auth import CurrentUser, get_current_user
@@ -12,6 +15,7 @@ from ..schemas import (
 )
 from ..services import memory as memory_service
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/memory", tags=["memory"])
 
 
@@ -93,10 +97,21 @@ def _norm(line: str) -> str:
 
 @router.get("/duplicates", response_model=list[DuplicateOut])
 def list_duplicates(db: Client = Depends(user_client)) -> list[DuplicateOut]:
-    rows = (
-        db.table("memory_duplicates").select("*").order("created_at", desc=True).execute().data
-        or []
-    )
+    try:
+        rows = (
+            db.table("memory_duplicates").select("*").order("created_at", desc=True).execute().data
+            or []
+        )
+    except APIError as exc:
+        # PGRST205: the table is not in this project's schema cache. Experience still
+        # loads; duplicate review stays empty until 0007_duplicate_review.sql is run.
+        if exc.code == "PGRST205":
+            log.warning(
+                "memory_duplicates is missing. Run backend/migrations/0007_duplicate_review.sql "
+                "in the Supabase SQL editor."
+            )
+            return []
+        raise
     if not rows:
         return []
 
