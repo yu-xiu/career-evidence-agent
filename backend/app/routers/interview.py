@@ -17,6 +17,7 @@ from ..schemas import (
     InterviewSessionIn,
     InterviewSessionOut,
     InterviewSessionSummary,
+    InterviewTopicsRequest,
 )
 from ..services import entitlements
 from ..services import memory as memory_service
@@ -30,12 +31,34 @@ class _Generated(BaseModel):
     prompt: str
     kind: str
     tag: str
+    topic: str
     followup: str
     memoryAnchors: list[str]
 
 
 class _GeneratedList(BaseModel):
     questions: list[_Generated]
+
+
+class _Topics(BaseModel):
+    topics: list[str]
+
+
+def _settle_topic(raw: str, known: list[str]) -> str:
+    """One theme, in the spelling the bank already uses.
+
+    The model is asked to reuse a topic it was handed, and mostly does, but it comes back
+    lowercased or pluralised often enough to matter. Two spellings of one theme are two
+    groups in the bank, which is the thing grouping exists to avoid. Words that already
+    carry a capital are left alone, so "SQL Tuning" does not come out as "Sql Tuning".
+    """
+    cleaned = " ".join(raw.split()).strip(" .,:;-")
+    if not cleaned:
+        return "Unsorted"
+    for seen in known:
+        if seen.lower().rstrip("s") == cleaned.lower().rstrip("s"):
+            return seen
+    return " ".join(w if any(c.isupper() for c in w) else w.capitalize() for w in cleaned.split())
 
 
 # The scaffolding an interview question is wrapped in. Two questions about the same thing
@@ -103,23 +126,62 @@ async def generate(
     # The prompt asks for new questions. This is what enforces it, and it also catches the
     # model repeating itself inside one batch.
     seen = [_words(q) for q in already]
+    topics = list(payload.knownTopics)
     fresh: list[InterviewQuestion] = []
     for q in result.questions:
         if len(fresh) == payload.count or _is_repeat(q.prompt, seen):
             continue
         seen.append(_words(q.prompt))
+        topic = _settle_topic(q.topic, topics)
+        if topic not in topics:
+            topics.append(topic)
         fresh.append(
             InterviewQuestion(
                 id=f"q_{uuid.uuid4().hex[:8]}",
                 prompt=q.prompt,
                 kind="technical" if q.kind.lower().startswith("tech") else "behavioral",
                 tag=q.tag,
+                topic=topic,
                 source="generated",
                 followup=q.followup,
                 memoryAnchors=q.memoryAnchors,
             )
         )
     return fresh
+
+
+@router.post("/topics", response_model=list[str])
+async def topics(
+    payload: InterviewTopicsRequest,
+    user: CurrentUser = Depends(get_current_user),
+) -> list[str]:
+    """Sort typed questions into the same themes generated ones already use.
+
+    A question the person wrote themselves carries no theme, and guessing one from word
+    overlap put "Tell me about a conflict" and "Walk me through a caching layer" in the
+    same pile often enough to be worth a model call. Billed, because it is one.
+    """
+    listed = "\n".join(f"{i + 1}. {p}" for i, p in enumerate(payload.prompts))
+    in_use = ", ".join(payload.known) if payload.known else "None yet."
+    result = await structured(
+        prompts.INTERVIEW_TOPIC_SYSTEM,
+        f"TOPICS ALREADY IN USE:\n{in_use}\n\nQUESTIONS:\n{redact(listed)}",
+        _Topics,
+        label="interview_topics",
+    )
+    entitlements.record(user.id, "interview_topics")
+
+    settled = list(payload.known)
+    out: list[str] = []
+    # One topic per question, however short the reply came back. A missing tail is a
+    # grouping the person can still fix by hand, not a reason to lose their questions.
+    for i in range(len(payload.prompts)):
+        raw = result.topics[i] if i < len(result.topics) else ""
+        topic = _settle_topic(raw, settled)
+        if topic not in settled:
+            settled.append(topic)
+        out.append(topic)
+    return out
 
 
 @router.post("/evaluate", response_model=InterviewFeedback)
@@ -191,13 +253,37 @@ def _summary(row: dict) -> InterviewSessionSummary:
         for item in results.values()
         if isinstance(item, dict) and isinstance(item.get("feedback"), dict)
     ]
+    questions = row.get("questions") or []
+    topics: list[str] = []
+    previews: list[dict] = []
+    for index, q in enumerate(questions):
+        if not isinstance(q, dict):
+            continue
+        prompt = (q.get("prompt") or "").strip()
+        topic = (q.get("topic") or "").strip()
+        if topic and topic not in topics:
+            topics.append(topic)
+        if not prompt:
+            continue
+        answer = results.get(q.get("id") or "")
+        feedback = answer.get("feedback") if isinstance(answer, dict) else None
+        previews.append(
+            {
+                "index": index,
+                "prompt": prompt,
+                "topic": topic,
+                "score": feedback.get("score") if isinstance(feedback, dict) else None,
+            }
+        )
     return InterviewSessionSummary(
         id=row["id"],
         label=row.get("label") or "Practice session",
         applicationId=row.get("application_id"),
-        questionCount=len(row.get("questions") or []),
+        questionCount=len(questions),
         scoredCount=len(scores),
         averageScore=round(sum(scores) / len(scores)) if scores else None,
+        topics=topics,
+        previews=previews,
         updatedAt=row.get("updated_at") or row.get("created_at") or "",
     )
 

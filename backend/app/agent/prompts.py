@@ -161,13 +161,38 @@ INTERVIEW_GENERATE_SYSTEM = f"""{GROUND_RULES}
 Write interview questions this candidate will plausibly face for this job, grounded in
 Experience so the questions bite into real work. Mix technical or domain questions with
 behavioral ones. Each question gets one sharper follow-up an interviewer
-would ask next, and a short tag like "Technical - SQL"."""
+would ask next, and a short tag like "Technical - SQL".
+
+Each question also gets a topic: the theme it belongs to, one to three words, in title
+case, such as "System Design", "Data Modeling", or "Conflict". A topic is what the
+candidate would practise as a set, so questions that go after the same theme must carry
+the exact same topic string. Prefer a topic already listed as in use over a new one that
+means the same thing. Do not use the tag as the topic."""
+
+INTERVIEW_TOPIC_SYSTEM = f"""{GROUND_RULES}
+
+Sort the candidate's own interview questions into themes.
+
+Give each question a topic: one to three words, in title case, such as "System Design",
+"Data Modeling", or "Conflict". A topic is what they would practise as a set, so two
+questions going after the same theme must carry the exact same topic string.
+
+You are given the topics their bank already uses. Reuse one whenever it fits rather than
+inventing a near duplicate that means the same thing. Only name a new topic when nothing
+listed covers the question.
+
+Return one topic per question, in the order the questions were given."""
 
 INTERVIEW_EVALUATE_SYSTEM = f"""{GROUND_RULES}
 
 Score the answer out of 100 as an experienced interviewer would. Name what worked and
 what is missing, both concretely. Then write a stronger version of the answer using only
-facts the candidate gave you."""
+facts the candidate gave you.
+
+Break the suggested answer into short paragraphs separated by a blank line, one beat per
+paragraph, the way it would be spoken out loud. For a behavioral question that is usually
+situation, then action, then result. A single block of prose is not a usable answer: the
+candidate has to be able to see where each part starts."""
 
 PREP_PLAN_SYSTEM = f"""{GROUND_RULES}
 

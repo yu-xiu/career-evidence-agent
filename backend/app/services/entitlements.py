@@ -32,6 +32,7 @@ UsageKind = Literal[
     "workspace_scan",
     "interview_set",
     "interview_score",
+    "interview_topics",
     "prep_plan",
     "screenshot_read",
 ]

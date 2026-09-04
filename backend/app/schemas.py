@@ -192,6 +192,9 @@ class InterviewGenerateRequest(BaseModel):
     # Questions already in the bank. Sent so a second round of generation adds to the set
     # instead of asking the same thing again in different words.
     exclude: list[str] = Field(default_factory=list, max_length=60)
+    # Themes the bank already groups on, so a second batch joins those groups rather than
+    # opening a near duplicate one beside them.
+    knownTopics: list[str] = Field(default_factory=list, max_length=20)
 
 
 class InterviewQuestion(BaseModel):
@@ -199,9 +202,20 @@ class InterviewQuestion(BaseModel):
     prompt: str
     kind: Literal["technical", "behavioral", "custom"]
     tag: str
+    # The theme the bank groups on, coarser than `tag` on purpose: a tag names one
+    # question, a topic has to be worth reusing across several. Empty on runs saved
+    # before topics existed, which the bank shows as unsorted.
+    topic: str = ""
     source: Literal["generated", "custom"] = "generated"
     followup: str
     memoryAnchors: list[str] = Field(default_factory=list)
+
+
+class InterviewTopicsRequest(BaseModel):
+    """Typed questions waiting for a theme, plus the themes the bank already uses."""
+
+    prompts: list[str] = Field(min_length=1, max_length=20)
+    known: list[str] = Field(default_factory=list, max_length=20)
 
 
 class InterviewEvaluateRequest(BaseModel):
@@ -242,8 +256,23 @@ class InterviewSessionOut(InterviewSessionIn):
     updatedAt: str
 
 
+class InterviewSessionPreview(BaseModel):
+    """One question as the saved list needs it, without the answer text.
+
+    The score comes along because the list is where they decide what to revisit. The
+    answer itself does not: that is a whole run's worth of prose behind a second request.
+    """
+
+    # Position in the bank. Carried rather than inferred from this list, which skips
+    # anything with no prompt and so does not line up with the queue.
+    index: int
+    prompt: str
+    topic: str = ""
+    score: int | None = None
+
+
 class InterviewSessionSummary(BaseModel):
-    """List row. The full bank stays behind a second request."""
+    """List row. Answers and scores stay behind a second request."""
 
     id: str
     label: str
@@ -251,6 +280,11 @@ class InterviewSessionSummary(BaseModel):
     questionCount: int
     scoredCount: int
     averageScore: int | None
+    # What the run covered, in bank order. Read from the questions already fetched for
+    # the counts, so listing costs no extra query.
+    topics: list[str] = Field(default_factory=list)
+    # Prompt plus topic, so Saved practice can fold by theme without loading each run.
+    previews: list[InterviewSessionPreview] = Field(default_factory=list)
     updatedAt: str
 
 
