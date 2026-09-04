@@ -18,7 +18,7 @@ function StartButton({ signedIn, onStart }: { signedIn: boolean; onStart: () => 
       onClick={onStart}
       className="w-full sm:w-auto justify-center bg-brand-accent text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-accent/90 active:scale-[0.98] transition-all inline-flex items-center gap-2"
     >
-      {signedIn ? "Try analysis" : "Create account"}
+      {signedIn ? "Try analysis" : "Try features"}
       <ArrowRight size={15} />
     </button>
   );
@@ -59,10 +59,6 @@ export function FeaturesPage({ signedIn, onOpenFeature, onStart }: FeaturesPageP
             </span>
           </button>
         ))}
-      </div>
-
-      <div className="mt-10">
-        <StartButton signedIn={signedIn} onStart={onStart} />
       </div>
     </PageShell>
   );
