@@ -58,6 +58,18 @@ export async function apiSend<T>(
 export async function apiUpload<T>(path: string, file: File): Promise<T> {
   const form = new FormData();
   form.append("file", file);
+  return upload<T>(path, form);
+}
+
+/** Several files under one field name, which FastAPI reads as `list[UploadFile]`. */
+export async function apiUploadMany<T>(path: string, field: string, files: File[]): Promise<T> {
+  const form = new FormData();
+  for (const file of files) form.append(field, file);
+  return upload<T>(path, form);
+}
+
+async function upload<T>(path: string, form: FormData): Promise<T> {
+  // No Content-Type here on purpose. The browser sets it with the multipart boundary.
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: await authHeader(),

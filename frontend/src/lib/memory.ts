@@ -1,4 +1,4 @@
-import { apiGet, apiSend } from "./api";
+import { apiGet, apiSend, apiUploadMany } from "./api";
 
 export type MemoryKind = "project" | "experience" | "skill" | "evidence";
 
@@ -36,6 +36,23 @@ export function deleteMemory(id: string): Promise<void> {
 }
 
 /**
+ * An entry read off a screenshot, waiting for the person to check it.
+ *
+ * Not saved yet, and it has no id for that reason. A screenshot crops and text can be
+ * misread, so the draft is filled into the ordinary form and saved from there.
+ */
+export type MemoryDraft = {
+  kind: MemoryKind;
+  title: string;
+  body: string;
+  metadata: Record<string, unknown>;
+};
+
+export function readScreenshots(files: File[]): Promise<MemoryDraft[]> {
+  return apiUploadMany<MemoryDraft[]>("/memory/screenshots", "files", files);
+}
+
+/**
  * An ingested entry that looks like work already on file.
  *
  * Held back rather than filed, because the resemblance is judged by embedding similarity
@@ -65,13 +82,20 @@ export function resolveDuplicate(
   return apiSend<MemoryEntry | null>("POST", `/memory/duplicates/${id}/resolve`, { action });
 }
 
-/** Metadata helpers. The API stores kind-specific fields as free-form JSON. */
-export function meta(entry: MemoryEntry, key: string): string {
+/**
+ * Metadata helpers. The API stores kind-specific fields as free-form JSON.
+ *
+ * They take anything carrying metadata, because a saved entry and an unsaved draft read
+ * the same fields.
+ */
+type HasMetadata = { metadata?: Record<string, unknown> };
+
+export function meta(entry: HasMetadata, key: string): string {
   const value = entry.metadata?.[key];
   return typeof value === "string" ? value : "";
 }
 
-export function metaList(entry: MemoryEntry, key: string): string[] {
+export function metaList(entry: HasMetadata, key: string): string[] {
   const value = entry.metadata?.[key];
   return Array.isArray(value) ? value.map(String) : [];
 }

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DuplicateReview } from "../components/DuplicateReview";
 import { PageShell } from "../components/PageShell";
+import { ScreenshotImport } from "../components/ScreenshotImport";
 import { Display, Mono } from "../components/Typography";
 import {
   createMemory,
@@ -15,6 +16,7 @@ import {
   resolveDuplicate,
   type DuplicateAction,
   type DuplicateCandidate,
+  type MemoryDraft,
   type MemoryEntry,
   type MemoryKind,
 } from "../lib/memory";
@@ -41,7 +43,15 @@ export function CareerMemoryPage() {
   // dialog name what it is about to delete.
   const [pendingDelete, setPendingDelete] = useState<MemoryEntry | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
+  // Read off a screenshot and not saved. They sit in a form until the user says so, the
+  // same reason ingest parks a lookalike instead of filing it.
+  const [importing, setImporting] = useState(false);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const addFormRef = useRef<HTMLDivElement>(null);
+  const draftsRef = useRef<HTMLDivElement>(null);
+  // Keys, not positions. Saving one draft must not remount the form next to it and throw
+  // away whatever the user had already typed into it.
+  const nextDraftKey = useRef(0);
 
   useEffect(() => {
     void refresh();
@@ -51,6 +61,11 @@ export function CareerMemoryPage() {
     if (!adding) return;
     addFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [adding]);
+
+  useEffect(() => {
+    if (drafts.length === 0) return;
+    draftsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [drafts.length]);
 
   async function refresh() {
     setLoading(true);
@@ -90,6 +105,20 @@ export function CareerMemoryPage() {
     await deleteMemory(id).catch(() => void refresh());
   }
 
+  function addDrafts(read: MemoryDraft[]) {
+    setImporting(false);
+    setAdding(false);
+    setEditingId(null);
+    setDrafts((current) => [
+      ...current,
+      ...read.map((entry) => ({ key: `draft-${++nextDraftKey.current}`, entry })),
+    ]);
+  }
+
+  function dropDraft(key: string) {
+    setDrafts((current) => current.filter((draft) => draft.key !== key));
+  }
+
   return (
     <PageShell>
       <div className="mb-10 min-w-0">
@@ -120,7 +149,8 @@ export function CareerMemoryPage() {
         <div className="bg-card rounded-xl border border-dashed border-border p-10 text-center" style={{ boxShadow: CARD_SHADOW }}>
           <p className="text-sm text-foreground font-medium mb-1">Nothing here yet</p>
           <p className="text-sm text-muted-foreground">
-            Run an analysis and the agent files your resume here, or add an entry by hand.
+            Run an analysis and the agent files your resume here. You can also add an entry by
+            hand, or read one off a screenshot.
           </p>
         </div>
       )}
@@ -154,6 +184,37 @@ export function CareerMemoryPage() {
       )}
 
       <div className="mt-8">
+        {drafts.length > 0 && (
+          <div ref={draftsRef} className="scroll-mt-[var(--nav-offset)] mb-4">
+            <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">
+              READ FROM YOUR SCREENSHOT
+            </Mono>
+            <p className="text-sm text-muted-foreground mb-4 max-w-2xl">
+              Nothing is saved yet. A screenshot can crop a line or misread a number, so check
+              each one and fix what is wrong before you save it.
+            </p>
+            <div className="space-y-4">
+              {drafts.map(({ key, entry }) => (
+                <EntryForm
+                  key={key}
+                  initial={entry}
+                  saveLabel="Save to Experience"
+                  cancelLabel="Discard"
+                  onCancel={() => dropDraft(key)}
+                  onSaved={(saved) => {
+                    setEntries((current) => [saved, ...current]);
+                    dropDraft(key);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {importing && (
+          <ScreenshotImport onDrafts={addDrafts} onCancel={() => setImporting(false)} />
+        )}
+
         {adding ? (
           <div
             ref={addFormRef}
@@ -169,17 +230,33 @@ export function CareerMemoryPage() {
             />
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setEditingId(null);
-              setAdding(true);
-            }}
-            className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors"
-          >
-            <Plus size={14} />
-            Add new
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setImporting(false);
+                setAdding(true);
+              }}
+              className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors"
+            >
+              <Plus size={14} />
+              Add new
+            </button>
+            {!importing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingId(null);
+                  setImporting(true);
+                }}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:border-primary/40 hover:bg-muted/40 transition-colors"
+              >
+                <ImagePlus size={14} />
+                From a screenshot
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -367,16 +444,35 @@ function metadataFor(
   return next;
 }
 
+/**
+ * What a form can start from: an entry already on file, or a draft that has no id yet
+ * because nothing has been saved. The id is what decides create against update.
+ */
+type EntrySeed = {
+  id?: string;
+  kind: MemoryKind;
+  title: string;
+  body: string;
+  metadata?: Record<string, unknown>;
+};
+
+/** A draft awaiting review, held with a stable key of its own. */
+type Draft = { key: string; entry: MemoryDraft };
+
 function EntryForm({
   initial,
+  saveLabel,
+  cancelLabel,
   onCancel,
   onSaved,
 }: {
-  initial?: MemoryEntry;
+  initial?: EntrySeed;
+  saveLabel?: string;
+  cancelLabel?: string;
   onCancel: () => void;
   onSaved: (entry: MemoryEntry) => void;
 }) {
-  const editing = Boolean(initial);
+  const editing = Boolean(initial?.id);
   const startKind: MemoryKind =
     initial?.kind === "project" || initial?.kind === "experience" ? initial.kind : "experience";
   const [kind, setKind] = useState<MemoryKind>(startKind);
@@ -398,7 +494,7 @@ function EntryForm({
     setError(null);
     try {
       const metadata = metadataFor(kind, primary, secondary, impact, initial?.metadata ?? {});
-      if (initial) {
+      if (initial?.id) {
         onSaved(await updateMemory(initial.id, { kind, title, body, metadata }));
       } else {
         onSaved(await createMemory({ kind, title, body, metadata }));
@@ -476,14 +572,14 @@ function EntryForm({
           disabled={saving}
           className="bg-primary text-primary-foreground px-5 py-2 text-sm rounded-lg font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60"
         >
-          {saving ? "Saving…" : editing ? "Save changes" : "Save to Experience"}
+          {saving ? "Saving…" : saveLabel || (editing ? "Save changes" : "Save to Experience")}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="px-4 py-2 text-sm rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors"
         >
-          Cancel
+          {cancelLabel || "Cancel"}
         </button>
       </div>
     </form>
