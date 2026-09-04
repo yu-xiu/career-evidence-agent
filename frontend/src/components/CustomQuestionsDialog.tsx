@@ -13,11 +13,14 @@ import { Display, Mono } from "./Typography";
  */
 export function CustomQuestionsDialog({
   value,
+  busy,
   onChange,
   onAdd,
   onClose,
 }: {
   value: string;
+  /** Adding is a model call now, since it sorts what was typed into a topic. */
+  busy: boolean;
   onChange: (next: string) => void;
   onAdd: () => void;
   onClose: () => void;
@@ -59,8 +62,8 @@ export function CustomQuestionsDialog({
             Add your own
           </Display>
           <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-            One question per line. They join the bank with the generated ones. You answer them
-            later in the simulator.
+            One question per line. They join the bank with the generated ones, sorted into the
+            same topics. You answer them later in the simulator.
           </p>
 
           <textarea
@@ -71,7 +74,11 @@ export function CustomQuestionsDialog({
             className="mt-4 w-full h-40 bg-muted/40 border border-border rounded-lg p-3 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
           />
           <Mono className="label-xs text-muted-foreground block mt-2">
-            {ready === 0 ? "Nothing to add yet" : `${ready} question${ready === 1 ? "" : "s"} ready`}
+            {busy
+              ? "Sorting into topics…"
+              : ready === 0
+                ? "Nothing to add yet"
+                : `${ready} question${ready === 1 ? "" : "s"} ready`}
           </Mono>
         </div>
 
@@ -79,22 +86,23 @@ export function CustomQuestionsDialog({
           <button
             type="button"
             onClick={onClose}
-            className="text-sm px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted/50 transition-colors"
+            disabled={busy}
+            className="text-sm px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted/50 transition-colors disabled:opacity-60"
           >
             Cancel
           </button>
           <button
             type="button"
-            disabled={ready === 0}
+            disabled={ready === 0 || busy}
             onClick={onAdd}
             className={`flex items-center gap-2 text-sm px-4 py-2 rounded-lg font-medium transition-all ${
-              ready === 0
+              ready === 0 || busy
                 ? "bg-muted text-muted-foreground cursor-not-allowed"
                 : "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
             }`}
           >
             <Plus size={13} />
-            Add to bank
+            {busy ? "Adding…" : "Add to bank"}
           </button>
         </div>
       </div>

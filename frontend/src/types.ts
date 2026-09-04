@@ -161,6 +161,11 @@ export type InterviewQuestion = {
   kind: InterviewQuestionKind;
   /** Short label shown in the bank, e.g. "Technical · SQL" */
   tag: string;
+  /**
+   * The theme the bank groups on, coarser than `tag`: a tag names one question, a topic
+   * has to be worth reusing across several. Missing on runs saved before topics existed.
+   */
+  topic?: string;
   source: "generated" | "custom";
   followup: string;
   /** Career memory anchors used to generate this question */
@@ -201,7 +206,24 @@ export type InterviewSession = {
   updatedAt: string;
 };
 
-/** List row. The full bank stays behind a second request. */
+/**
+ * One question as the saved list needs it, without the answer text.
+ *
+ * The score comes along because the list is where they decide what to revisit. The answer
+ * itself does not: that is a whole run's worth of prose behind a second request.
+ */
+export type InterviewSessionPreview = {
+  /**
+   * Position in the bank. Carried rather than inferred from this list, which skips
+   * anything with no prompt and so does not line up with the queue.
+   */
+  index: number;
+  prompt: string;
+  topic: string;
+  score?: number | null;
+};
+
+/** List row. Answers and scores stay behind a second request. */
 export type InterviewSessionSummary = {
   id: string;
   label: string;
@@ -209,5 +231,9 @@ export type InterviewSessionSummary = {
   questionCount: number;
   scoredCount: number;
   averageScore: number | null;
+  /** What the run covered, in bank order. Empty on runs saved before topics existed. */
+  topics?: string[];
+  /** Prompt plus topic, so Saved practice can fold by theme without loading each run. */
+  previews?: InterviewSessionPreview[];
   updatedAt: string;
 };
