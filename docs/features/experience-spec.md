@@ -12,6 +12,14 @@ Nothing here raises a match score until it is also on the resume and the person 
 
 Create and update also embed text into `memory_chunks`. Search uses `match_memory_chunks`.
 
+## From a screenshot
+
+The person can paste, drop, or browse to a screenshot of their own work: a resume, a profile page, a review, an internal wiki. Up to 4 images per read. A vision model transcribes each heading and its bullets into draft entries.
+
+Drafts are not saved. Each one opens in the ordinary entry form, and the person corrects it and saves, or discards it. A screenshot crops a line and a metric can be misread, so the person files it, not the machine. The images are read in memory and never stored.
+
+The read is a model call and is counted as `screenshot_read`. No cap refuses it today.
+
 ## Ingest from analysis
 
 Ingest runs after the verdict. It tries not to double file.
@@ -30,4 +38,4 @@ Scan searches these entries when the person clicks Scan on an analysis. It names
 
 ## What is not built
 
-Supabase Storage for raw resume files. Experience holds text entries, not the original upload.
+Supabase Storage for raw resume files or screenshots. Experience holds text entries, not the original upload.

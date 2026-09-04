@@ -17,10 +17,10 @@ Read these first if you are changing code: tech stack, system design, database d
 | API | FastAPI, Uvicorn, Pydantic v2 | camelCase models in `backend/app/schemas.py`. |
 | Auth server | Supabase JWT | `get_current_user`. Optional local HS256 if `supabase_jwt_secret` is set. |
 | Agent | LangGraph | One compiled graph for a scored run. Nodes call the OpenAI SDK. LangChain packages are in `requirements.txt` but unused. |
-| LLM | OpenAI chat | Default `chat_model`. Structured output via `beta.chat.completions.parse`. |
+| LLM | OpenAI chat | Default `chat_model`. Structured output via `beta.chat.completions.parse`. Screenshots go to `vision_model`, which falls back to `chat_model`. |
 | Embeddings | `text-embedding-3-small`, 1536 dims | Written to `memory_chunks`. |
 | Database | Supabase Postgres + pgvector | One store. No Chroma, no Redis. |
-| Files | pypdf, python-docx | Parse in memory. Do not persist the upload. |
+| Files | pypdf, python-docx | Parse in memory. Do not persist the upload. Screenshots are read the same way, by the model rather than a parser. |
 | Hosting | Frontend on Vercel, API on Render | CORS from `allowed_origins`. |
 
 There is no job queue, no SSE, and no second vector database. Keep it that way unless the product needs them.
@@ -123,7 +123,7 @@ A `profiles` row means the person finished sign up. `POST /account/register` wri
 | Feedback | floating widget | `FeedbackWidget` | Leave a comment on any page. `POST /feedback` emails `FEEDBACK_TO_EMAIL` via Resend |
 | Account | `/account` | `AccountPage` | Plan, usage this period, email, Stripe portal, delete account |
 | Analysis | `/analysis`, `/analysis/:id` | `AnalysisPage` + `AnalysisResultsView` | Input, history, results |
-| Experience | `/experience` | `CareerMemoryPage` | Cards, duplicate review, add and edit by hand |
+| Experience | `/experience` | `CareerMemoryPage` | Cards, duplicate review, add and edit by hand, read from a screenshot |
 | Interview | `/interview`, `/interview/:applicationId` | `InterviewPage` | Generate, queue, score, saved runs |
 | Applied | `/applied` | `AppliedPage` | Tracker and rounds |
 
@@ -180,6 +180,8 @@ Ingest uses two checks.
 2. A project whose embedding is at or above `duplicate_similarity` (0.86) goes to `memory_duplicates`.
 
 The person then merges, keeps both, or discards. The machine does not merge on its own. A wrong merge would delete real work.
+
+**From a screenshot.** `POST /memory/screenshots` takes up to 4 images, reads them with a vision model, and returns draft entries. It writes nothing. Drafts open in the ordinary entry form, and saving one is a plain `POST /memory`. A screenshot crops and a digit can be misread, so the person is the one who files it. The images are read in memory and dropped, the same rule the resume upload follows. The call is billed as `screenshot_read`.
 
 ## Privacy and security
 

@@ -68,10 +68,13 @@ A rewrite is only for `partial` evidence. A match needs no edit. A gap has no so
 | POST | `/memory` | Add an entry and embed it. |
 | PATCH | `/memory/{id}` | Update an entry and re-embed it. |
 | DELETE | `/memory/{id}` | Delete an entry. |
+| POST | `/memory/screenshots` | Read screenshots into draft entries. Nothing is saved. |
 | GET | `/memory/duplicates` | List ingest items waiting for a decision. |
 | POST | `/memory/duplicates/{id}/resolve` | `merge`, `keep`, or `discard`. |
 
 Entry kinds are `project`, `experience`, `skill`, and `evidence`. The UI mainly uses project and experience.
+
+`POST /memory/screenshots` is multipart, with the images under a repeated `files` field. Up to 4 per call, PNG, JPEG, or WEBP, each under 8 MB. It returns `[{ kind, title, body, metadata }]` with no id, because nothing was written: the person checks each draft and saves it through `POST /memory`. The images are read in memory and dropped. An empty list means the images showed no work history, which is a normal answer and not an error. 415 is the wrong file type, 413 is too large, 400 is no images or too many, and 504 is a read that ran past the deadline. The call is a model call and is counted as `screenshot_read`.
 
 ## Interview
 

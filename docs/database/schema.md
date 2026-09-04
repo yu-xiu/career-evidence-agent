@@ -18,7 +18,7 @@ One resume entry. Heading plus bullets, as written.
 | --- | --- |
 | kind | `project`, `experience`, `skill`, or `evidence` |
 | title, body | Required text |
-| metadata | Extra fields such as role, period, year, tags, impact |
+| metadata | Extra fields such as role, period, year, tags, impact, and `source` (`resume_ingest` or `screenshot`) |
 | verified | Reserved. Older follow-up answers used this. |
 
 ## memory_chunks
@@ -117,7 +117,7 @@ One row per billable action. Insert only.
 
 | Column | Notes |
 | --- | --- |
-| kind | `analysis`, `rewrite`, `workspace_scan`, `interview_set`, `interview_score`, `prep_plan` |
+| kind | `analysis`, `rewrite`, `workspace_scan`, `interview_set`, `interview_score`, `prep_plan`, `screenshot_read` |
 | analysis_id | The run it belongs to. `on delete set null`, never cascade. |
 
 Quotas count rows here, not rows in `analyses`. Counting analyses would let someone delete old runs to win back quota, and those runs already cost money. Deleting an analysis leaves its usage events in place.
