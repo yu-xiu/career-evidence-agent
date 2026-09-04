@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     chat_model: str = "gpt-5.6-luna"
     # Reserved for the paid top tier: stricter evaluation and sharper follow-ups.
     premium_model: str = "gpt-5.6-terra"
+    # Reading a screenshot of the person's own work. Empty falls back to `chat_model`,
+    # which is the normal case: the escape hatch is for a deployment whose chat model
+    # cannot take an image, where the whole route would otherwise fail.
+    vision_model: str = ""
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = 1536
 

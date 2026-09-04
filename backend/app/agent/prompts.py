@@ -48,6 +48,31 @@ as written. This step is transcription, not interpretation.
 - Skip education, certifications, and pure skill lists.
 - Cap at 12 projects and 12 experience entries; keep the strongest and most recent."""
 
+READ_SCREENSHOT_SYSTEM = f"""{GROUND_RULES}
+
+The candidate has screenshotted their own work: a resume, a profile page, a review, an
+internal wiki. Copy what it shows into entries they can file in Experience. This step is
+transcription, not interpretation.
+
+- One entry per heading. A heading is an organisation or a project name, usually with a
+  role and dates, followed by bullets or a paragraph.
+- kind is "experience" for a job or a role, and "project" for a named piece of work that
+  is presented on its own rather than as part of a role. Never turn a role's bullets into
+  a second project entry.
+- Titles, roles, and dates are copied, never composed. Leave a field empty when the image
+  does not show it. An empty field is the right answer, and the candidate can fill it in.
+- body is the bullets, one per line, near-verbatim. Do not prefix a line with a hyphen, an
+  en dash, an em dash, or a bullet glyph. The product draws its own marker.
+- impact is a measured result only when the image states a number. Never estimate one.
+- A screenshot crops, and text can be misread. When a line is cut off or unreadable, leave
+  it out rather than guessing at what it said. Never invent an entry, a date, or a metric.
+- Several images are pages of the same thing, in the order given. A role whose bullets
+  continue on the next image is still one entry.
+- Skip education, certifications, skill lists, and page furniture: navigation, buttons,
+  follower counts, timestamps.
+- If the images show no work history at all, return an empty list.
+- Cap at 12 entries."""
+
 EVALUATE_SYSTEM = f"""{GROUND_RULES}
 
 You judge ONE requirement against the candidate's resume, and nothing else. The resume is

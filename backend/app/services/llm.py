@@ -52,6 +52,36 @@ async def structured(
     Note there is no temperature knob: the GPT-5 family rejects any value other than
     the default. Determinism comes from the schema and the prompts instead.
     """
+    return await _parse(system, user, schema, model, reasoning_effort, label)
+
+
+async def structured_from_images(
+    system: str,
+    user: str,
+    images: list[str],
+    schema: type[T],
+    model: str | None = None,
+    reasoning_effort: str | None = None,
+    label: str = "other",
+) -> T:
+    """`structured`, with images in the user turn alongside the text.
+
+    `images` are data URLs. The bytes travel in the request and are gone when it returns:
+    nothing is uploaded to a store first, the same rule the resume upload follows.
+    """
+    parts: list[dict] = [{"type": "text", "text": user}]
+    parts += [{"type": "image_url", "image_url": {"url": url}} for url in images]
+    return await _parse(system, parts, schema, model, reasoning_effort, label)
+
+
+async def _parse(
+    system: str,
+    user: str | list[dict],
+    schema: type[T],
+    model: str | None,
+    reasoning_effort: str | None,
+    label: str,
+) -> T:
     settings = get_settings()
     resolved = model or settings.chat_model
     extra = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}

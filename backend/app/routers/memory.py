@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from postgrest.exceptions import APIError
 from supabase import Client
 
@@ -9,11 +9,14 @@ from ..db import user_client
 from ..schemas import (
     DuplicateOut,
     DuplicateResolve,
+    MemoryDraftOut,
     MemoryEntryIn,
     MemoryEntryOut,
     MemoryEntryPatch,
 )
+from ..services import entitlements
 from ..services import memory as memory_service
+from ..services import screenshot
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/memory", tags=["memory"])
@@ -84,6 +87,27 @@ async def update_memory(
 @router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_memory(entry_id: str, db: Client = Depends(user_client)) -> None:
     db.table("memory_entries").delete().eq("id", entry_id).execute()
+
+
+@router.post("/screenshots", response_model=list[MemoryDraftOut])
+async def read_screenshots(
+    files: list[UploadFile] = File(...),
+    user: CurrentUser = Depends(get_current_user),
+) -> list[MemoryDraftOut]:
+    """Read work off screenshots into draft entries. The images are not stored.
+
+    Nothing is written here. The drafts come back for the person to correct and save, so
+    a cropped screenshot or a misread number never becomes a claim on their record.
+    """
+    try:
+        drafts = await screenshot.read(files)
+    except TimeoutError:
+        raise HTTPException(
+            status.HTTP_504_GATEWAY_TIMEOUT,
+            "Reading that took too long. Try one screenshot at a time.",
+        )
+    entitlements.record(user.id, "screenshot_read")
+    return drafts
 
 
 # ------------------------------------------------------- duplicate review

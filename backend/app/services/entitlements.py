@@ -27,7 +27,13 @@ log = logging.getLogger(__name__)
 
 PlanId = Literal["free", "beta_monthly", "beta_quarterly", "staff"]
 UsageKind = Literal[
-    "analysis", "rewrite", "workspace_scan", "interview_set", "interview_score", "prep_plan"
+    "analysis",
+    "rewrite",
+    "workspace_scan",
+    "interview_set",
+    "interview_score",
+    "prep_plan",
+    "screenshot_read",
 ]
 
 # Same numbers as the pricing page. `analyses` is the only one the UI shows today.

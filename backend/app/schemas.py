@@ -36,6 +36,20 @@ class MemoryEntryOut(BaseModel):
     createdAt: str
 
 
+class MemoryDraftOut(BaseModel):
+    """An entry read off a screenshot, offered to the person and not yet filed.
+
+    Same rule as duplicate review: the machine does not put work into Experience on its
+    own. A screenshot can be cropped or misread, so the person checks the text and saves
+    it through `POST /memory` like anything they typed.
+    """
+
+    kind: MemoryKind
+    title: str
+    body: str
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class DuplicateOut(BaseModel):
     """An ingested entry that resembles one already filed, waiting on the user."""
 
