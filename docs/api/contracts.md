@@ -81,6 +81,7 @@ Entry kinds are `project`, `experience`, `skill`, and `evidence`. The UI mainly 
 | Method | Path | What it does |
 | --- | --- | --- |
 | POST | `/interview/generate` | Make 4 questions from the JD plus a Experience search. |
+| POST | `/interview/topics` | Give typed questions a theme. Reuses topics already in the bank when they fit. |
 | POST | `/interview/evaluate` | Score one answer. |
 | GET | `/interview/sessions` | List the last 20 practice runs. Summary rows only. `?applicationId=` narrows to one job. |
 | POST | `/interview/sessions` | Save a new practice run. |
@@ -88,11 +89,13 @@ Entry kinds are `project`, `experience`, `skill`, and `evidence`. The UI mainly 
 | PATCH | `/interview/sessions/{id}` | Replace label, JD, questions, results, and queue index. |
 | DELETE | `/interview/sessions/{id}` | Delete one run. |
 
-Generate and evaluate are the billable calls (`interview_set`, `interview_score`). The session routes touch no model and are never metered, so reopening a saved run is free.
+Generate, evaluate, and topic sort are the billable calls (`interview_set`, `interview_score`, `interview_topics`). The session routes touch no model and are never metered, so reopening a saved run is free.
 
-Generate takes `{ jdText, count, exclude }`. `exclude` is the prompts already in the bank. They go into the prompt as questions not to ask again, and anything that comes back matching one of them is dropped before the response is written, so a second batch widens the bank rather than rewording the first. The route can return fewer than `count` when the model repeats itself.
+Generate takes `{ jdText, count, exclude, knownTopics }`. `exclude` is the prompts already in the bank. They go into the prompt as questions not to ask again, and anything that comes back matching one of them is dropped before the response is written, so a second batch widens the bank rather than rewording the first. The route can return fewer than `count` when the model repeats itself. `knownTopics` is the themes already on screen, so a second batch joins those groups instead of opening a near duplicate beside them.
 
-A session body is `{ label, applicationId, jdText, questions, results, queueIndex }`. `results` is keyed by question id, so regenerating the bank cannot overwrite a score that was already paid for. The list rows carry `applicationId`, `questionCount`, `scoredCount`, and `averageScore` instead of the whole bank.
+`POST /interview/topics` takes `{ prompts, known }` and returns one topic string per prompt, in the same order.
+
+A session body is `{ label, applicationId, jdText, questions, results, queueIndex }`. `results` is keyed by question id, so regenerating the bank cannot overwrite a score that was already paid for. Each question may carry a `topic`. The list rows carry `applicationId`, `questionCount`, `scoredCount`, `averageScore`, `topics`, and `previews` instead of the answers. A preview is `{ index, prompt, topic, score }` per question, where `index` is the position in the bank and `score` is null until that question is scored. The answer text stays behind `GET /interview/sessions/{id}`.
 
 `applicationId` is null for practice started on the Interview page. Prepare interview in Applied opens `/interview/{applicationId}`, and every run saved on that visit is filed under the job. Applied reads the same list to show what each application has covered.
 

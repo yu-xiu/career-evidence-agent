@@ -85,7 +85,7 @@ One practice run. Added in `0011`, before that the queue lived in the browser an
 | label | Named after the job when it came from Applied, else the first line of the JD |
 | application_id | The Applied row this prepares for. Null when practice started on its own. |
 | jd_text | The JD the questions came from |
-| questions | The bank: generated questions plus any the person typed |
+| questions | The bank: generated questions plus any the person typed. Each item may carry a `topic` for grouping. |
 | results | `questionId -> { answer, followupAnswer, feedback }`. A missing id means not scored yet. |
 | queue_index | Where they stopped, so Resume opens the same question |
 
