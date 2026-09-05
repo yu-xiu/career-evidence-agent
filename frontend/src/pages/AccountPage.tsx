@@ -7,7 +7,7 @@ import { ApiError } from "../lib/api";
 import { onDemandSummary, openBillingPortal, PLANS } from "../lib/billing";
 import type { AuthUser } from "../lib/auth";
 
-const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
+const CARD_SHADOW = "var(--card-shadow)";
 
 type AccountPageProps = {
   user: AuthUser;
@@ -130,7 +130,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
                 type="button"
                 onClick={() => void manageSubscription()}
                 disabled={portalBusy}
-                className="px-3 py-1.5 label-xs sm:text-xs bg-primary text-white hover:bg-primary/90 rounded transition-colors disabled:opacity-60"
+                className="px-3 py-1.5 label-xs sm:text-xs bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors disabled:opacity-60"
                 style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.07em" }}
               >
                 {portalBusy ? "OPENING…" : "MANAGE SUBSCRIPTION"}

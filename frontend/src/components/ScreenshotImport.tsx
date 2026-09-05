@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
+import { getAccount, type AccountSnapshot } from "../lib/account";
+import { quotaBlockFrom, quotaBlockFromAccount, type QuotaBlock } from "../lib/billing";
 import { readScreenshots, type MemoryDraft } from "../lib/memory";
+import { QuotaWall } from "./QuotaWall";
 import { Mono } from "./Typography";
 
 const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
@@ -30,13 +33,24 @@ export function ScreenshotImport({
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<QuotaBlock | null>(null);
+  const [account, setAccount] = useState<AccountSnapshot | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const wall = blocked ?? quotaBlockFromAccount(account, "screenshot_read");
 
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
     setPreviews(urls);
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [files]);
+
+  // Read once when the importer opens, so a plan already at zero shows the wall before
+  // anyone picks four images and waits on a read that is going to be refused.
+  useEffect(() => {
+    void getAccount()
+      .then(setAccount)
+      .catch(() => setAccount(null));
+  }, []);
 
   function add(incoming: File[]) {
     const images = incoming.filter((file) => file.type.startsWith("image/"));
@@ -76,10 +90,30 @@ export function ScreenshotImport({
       }
       onDrafts(drafts);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not read that screenshot.");
+      const refused = quotaBlockFrom(err);
+      if (refused) setBlocked(refused);
+      else setError(err instanceof Error ? err.message : "Could not read that screenshot.");
     } finally {
       setReading(false);
     }
+  }
+
+  // Nothing on this card can be done until the plan changes, so the wall stands in for the
+  // whole importer rather than sitting inside it. Close stays, because the button that opens
+  // the importer is hidden while it is open.
+  if (wall) {
+    return (
+      <div className="mb-4">
+        <QuotaWall block={wall} action="read this screenshot" />
+        <button
+          type="button"
+          onClick={onCancel}
+          className="mt-3 px-4 py-2 text-sm rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors"
+        >
+          Close
+        </button>
+      </div>
+    );
   }
 
   return (

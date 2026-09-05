@@ -17,6 +17,10 @@ function itemsFor(planId: PlanId): string[] {
   const rows = [
     `${limits.analysis} analyses / month`,
     "Reopen saved runs free",
+    // Free on every plan and never metered, so it sits with the other unlimited rows rather
+    // than in the loop below. Worded as the document on the page, because Keep and Pass live
+    // in browser state and the file is this version of it, not a final resume.
+    "Save the resume as PDF or .txt",
     "Unlimited Experience",
     "Unlimited Applied",
   ];
@@ -142,6 +146,13 @@ export function PricingPage({ signedIn, busyPlan, error, onSelectPlan }: Pricing
           Start free, then upgrade for more targeted job analyses, stronger evidence, resume guidance,
           and interview prep.
         </p>
+        {/* A price promise has to be readable before the cards, because it is the reason to
+            subscribe now rather than wait. */}
+        <p className="mt-5 text-sm text-foreground bg-primary/8 border border-primary/20 rounded-lg px-4 py-3 max-w-xl">
+          <span className="font-semibold">Founding beta price.</span> The first 50 subscribers keep
+          the price they sign up at for as long as their subscription stays active. If the list price
+          goes up later, it does not apply to them.
+        </p>
       </div>
 
       {error && (
@@ -178,7 +189,9 @@ export function PricingPage({ signedIn, busyPlan, error, onSelectPlan }: Pricing
           title={`${quarterly.name} quarterly`}
           price={dollars(quarterly.amountCents)}
           period="/ quarter"
-          aside="About $13 / month"
+          aside={`List ${dollars(quarterly.listAmountCents ?? 0)}. About ${dollars(
+            Math.round(quarterly.amountCents / 3),
+          )} / month.`}
           items={QUARTERLY_ITEMS}
           cta="Subscribe quarterly"
           badge="BEST VALUE"

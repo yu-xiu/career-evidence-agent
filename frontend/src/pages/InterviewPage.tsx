@@ -831,7 +831,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
 
       {/* ── Generate Questions ───────────────────────────────────────── */}
       <section className="figma-card mb-8 min-w-0 overflow-hidden">
-        <div className="border-b border-indigo-200/80 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 bg-indigo-100">
+        <div className="border-b border-border px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 bg-secondary">
           <div>
             <Mono className="label-xs text-primary tracking-widest block mb-1">GENERATE QUESTIONS</Mono>
             <Display className="text-xl font-bold text-foreground">From your work + job description</Display>
@@ -932,7 +932,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
       {/* ── Question bank ────────────────────────────────────────────── */}
       <section className="mb-12 min-w-0">
         <div className="figma-card min-w-0 overflow-hidden">
-          <div className="border-b border-indigo-200/80 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 bg-indigo-100">
+          <div className="border-b border-border px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 bg-secondary">
             <Mono className="label-xs text-muted-foreground tracking-widest">
               QUESTION BANK · {counts.total}
             </Mono>

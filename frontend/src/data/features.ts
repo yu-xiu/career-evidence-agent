@@ -123,12 +123,12 @@ export const FEATURES: FeatureCopy[] = [
     num: "05",
     title: "Experience",
     blurb:
-      "Add roles and projects by hand, or let an analysis file them. The agent and interview tools read this store on request.",
-    body: "Cards are roles and projects as you wrote them. Add an entry when something is missing from the ingest. Near copies are parked for you to merge, keep, or discard. Nothing here raises a match score until it is also on the resume.",
+      "Paste a screenshot of a role, add one by hand, or let an analysis file your resume. The agent and interview tools read this store on request.",
+    body: "Cards are roles and projects as you wrote them. Paste a screenshot of a resume, a profile, or a review, and the text comes back as drafts you correct before saving. The image itself is not stored. Add by hand when something is still missing. Near copies are parked for you to merge, keep, or discard. Nothing here raises a match score until it is also on the resume.",
     captions: [
-      "Open Add an entry.",
-      "Write the company, title, and what you did.",
-      "The card lands in Experience, ready for the agent.",
+      "Paste or drop a screenshot of a role or a review.",
+      "Check the draft. A crop can miss a line, so you file it, not the machine.",
+      "Save it to Experience. The agent can search it later.",
     ],
     tryLabel: "Open Experience",
     tryPage: "memory",

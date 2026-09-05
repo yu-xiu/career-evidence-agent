@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Brain, CheckCircle2, FolderSearch, Plus } from "lucide-react";
+import { Brain, CheckCircle2, FolderSearch, ImagePlus } from "lucide-react";
 import { AGENT_STAGES, ANALYSIS, SAMPLE_REWRITES } from "../data/sample";
 import type { EvidenceStatus } from "../types";
 import type { FeatureCopy, WalkSlug } from "../data/features";
@@ -237,24 +237,34 @@ function AppliedWalkthrough({ pause }: { pause: boolean }) {
   );
 }
 
+function FakeScreenshot() {
+  return (
+    <div className="h-24 w-32 p-2 rounded-md border border-border bg-[#f6f4ef] text-left overflow-hidden shrink-0">
+      <p className="font-semibold text-foreground leading-tight text-[9px]">Example Corp</p>
+      <p className="text-muted-foreground text-[8px] mt-0.5">AI Engineer · 2025 to Present</p>
+      <p className="text-foreground/80 leading-snug mt-1 text-[8px] line-clamp-3">
+        Shipped the retrieval layer behind the support assistant.
+      </p>
+    </div>
+  );
+}
+
 function ExperienceWalkthrough({ pause }: { pause: boolean }) {
-  const step = useCycle(4, 900, pause);
+  const step = useCycle(3, STEP_MS, pause);
   const existing = [
     { title: "B2B software team", role: "AI Engineer", dates: "2022 to 2025" },
     { title: "Analytics team", role: "Backend Engineer", dates: "2020 to 2022" },
   ];
-  /** The entry the walkthrough types in, shown once in the form and again as a saved card. */
   const entry = {
     company: "Example Corp",
     title: "AI Engineer",
     period: "2025 to Present",
     highlight: "Shipped the retrieval layer behind the support assistant.",
   };
-  const filled = step >= 2;
 
   return (
     <div className="space-y-2">
-      {step === 3 && (
+      {step === 2 && (
         <Hot on>
           <div className="rounded-lg border border-border bg-card px-4 py-3">
             <p className="text-sm font-medium text-foreground">{entry.company}</p>
@@ -275,36 +285,40 @@ function ExperienceWalkthrough({ pause }: { pause: boolean }) {
       ))}
       {step === 0 && (
         <Hot on>
-          <div className="flex items-center gap-2 border border-dashed border-border bg-card px-4 py-2.5 rounded-lg text-sm text-muted-foreground">
-            <Plus size={14} />
-            Add an entry
+          <div className="rounded-lg border-2 border-dashed border-primary/40 bg-card px-4 py-6 text-center">
+            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+              <ImagePlus size={16} className="text-primary" />
+            </div>
+            <p className="text-sm text-foreground font-medium">Paste or drop a screenshot</p>
+            <Mono className="label-sm text-muted-foreground block mt-1">or click to browse images</Mono>
           </div>
         </Hot>
       )}
-      {(step === 1 || step === 2) && (
-        <Hot on key={step}>
-          <div className="rounded-xl border border-border bg-card p-4 space-y-2">
-            <div className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
-              <span className="px-3 py-1 text-xs rounded-md bg-card text-foreground font-medium shadow-sm">Role</span>
-              <span className="px-3 py-1 text-xs rounded-md text-muted-foreground">Project</span>
+      {step === 1 && (
+        <Hot on>
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <FakeScreenshot />
+              <div className="min-w-0">
+                <Mono className="label-xs text-primary tracking-widest block mb-1">READ FROM YOUR SCREENSHOT</Mono>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Nothing is saved yet. Check the draft, then file it.
+                </p>
+              </div>
             </div>
             <div className="h-9 bg-muted/40 border border-border rounded-lg px-3 flex items-center text-sm">
-              {filled ? entry.company : <span className="text-muted-foreground/40">Company</span>}
+              {entry.company}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="h-9 bg-muted/40 border border-border rounded-lg px-3 flex items-center text-sm">
-                {filled ? entry.title : <span className="text-muted-foreground/40">Job title</span>}
+                {entry.title}
               </div>
               <div className="h-9 bg-muted/40 border border-border rounded-lg px-3 flex items-center text-sm">
-                {filled ? entry.period : <span className="text-muted-foreground/40">Period</span>}
+                {entry.period}
               </div>
             </div>
-            <div className="h-16 bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm">
-              {filled ? (
-                entry.highlight
-              ) : (
-                <span className="text-muted-foreground/40">One highlight per line</span>
-              )}
+            <div className="h-14 bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm leading-relaxed">
+              {entry.highlight}
             </div>
             <span className="inline-flex bg-primary text-primary-foreground px-4 py-1.5 rounded-lg text-xs font-semibold">
               Save to Experience

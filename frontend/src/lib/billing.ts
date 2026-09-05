@@ -20,7 +20,8 @@ export type QuotaKind =
   | "rewrite"
   | "workspace_scan"
   | "interview_set"
-  | "interview_score";
+  | "interview_score"
+  | "screenshot_read";
 
 /** How to name one of each action in a sentence. */
 export const ACTION_LABEL: Record<QuotaKind, { one: string; many: string }> = {
@@ -29,6 +30,7 @@ export const ACTION_LABEL: Record<QuotaKind, { one: string; many: string }> = {
   workspace_scan: { one: "Evidence Agent scan", many: "Evidence Agent scans" },
   interview_set: { one: "interview set", many: "interview sets" },
   interview_score: { one: "answer score", many: "answer scores" },
+  screenshot_read: { one: "Experience screenshot read", many: "Experience screenshot reads" },
 };
 
 export function actionName(kind: QuotaKind, count: number): string {
@@ -42,10 +44,11 @@ export const ON_DEMAND_KINDS: QuotaKind[] = [
   "workspace_scan",
   "interview_set",
   "interview_score",
+  "screenshot_read",
 ];
 
 const EVERYTHING_INCLUDED =
-  "Resume rewrites, Evidence Agent scans, interview sets, and answer scoring are included.";
+  "Resume rewrites, Evidence Agent scans, interview sets, answer scoring, and Experience screenshot reads are included.";
 
 export type PlanDef = {
   id: PlanId;
@@ -66,6 +69,7 @@ const INCLUDED = {
   workspace_scan: null,
   interview_set: null,
   interview_score: null,
+  screenshot_read: null,
 } as const;
 
 /**
@@ -86,6 +90,7 @@ export const PLANS: Record<PlanId, PlanDef> = {
       workspace_scan: 2,
       interview_set: 2,
       interview_score: 3,
+      screenshot_read: 8,
     },
     model: "luna",
   },
@@ -95,7 +100,7 @@ export const PLANS: Record<PlanId, PlanDef> = {
     eyebrow: "BETA",
     interval: "month",
     amountCents: 1500,
-    listAmountCents: 2900,
+    listAmountCents: 2000,
     limits: { analysis: 200, ...INCLUDED },
     model: "luna",
   },
@@ -105,7 +110,7 @@ export const PLANS: Record<PlanId, PlanDef> = {
     eyebrow: "BETA",
     interval: "quarter",
     amountCents: 3900,
-    listAmountCents: null,
+    listAmountCents: 4500,
     limits: { analysis: 250, ...INCLUDED },
     model: "luna",
   },

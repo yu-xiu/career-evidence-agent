@@ -91,6 +91,8 @@
   --brand-ink: #e8eaf6;
   --brand-accent: #34c188;
   --card-shadow: 0 1px 8px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(232, 234, 246, 0.05);
+  --input-background: #22253a;
+  --switch-background: #3a3f5c;
 }
 
 @theme inline {
@@ -150,6 +152,11 @@
     font-size: var(--font-size);
     width: 100%;
     overflow-x: clip;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -158,9 +165,12 @@
     width: 100%;
     min-width: 0;
     overflow-x: clip;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(79, 110, 158, 0.07), transparent 55%),
-      linear-gradient(#f4f6fb, #f4f6fb);
+    background-color: var(--background);
+    background-image: radial-gradient(
+      ellipse 80% 50% at 50% -10%,
+      color-mix(in srgb, var(--primary) 12%, transparent),
+      transparent 55%
+    );
   }
 
   #root {
@@ -193,7 +203,7 @@
 
   input[type="date"],
   select {
-    color-scheme: light;
+    color-scheme: inherit;
   }
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { Display, Mono } from "./Typography";
 import type { AuthUser } from "../lib/auth";
 import type { Page } from "../types";
 import type { AuthMode } from "./AuthModal";
+import { applyAppearance, readAppearance, type Appearance } from "../lib/theme";
 
 const PUBLIC_LINKS: { label: string; id: Page }[] = [
   { label: "Features", id: "features" },
@@ -33,6 +34,28 @@ const LINK_STYLE = { fontFamily: "var(--font-mono)", letterSpacing: "0.07em" } a
 
 /** Menu rows are a touch target first, so they get real height instead of nav density. */
 const MENU_ROW = "w-full text-left px-3.5 py-3 label-sm transition-colors";
+
+/** Icon only. The label is the aria text, so it does not take a slot on the bar. */
+function AppearanceToggle() {
+  const [appearance, setAppearance] = useState<Appearance>(readAppearance);
+  const dark = appearance === "dark";
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const next = dark ? "light" : "dark";
+        applyAppearance(next);
+        setAppearance(next);
+      }}
+      aria-label={dark ? "Switch to light background" : "Switch to dark background"}
+      aria-pressed={dark}
+      className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+    >
+      {dark ? <Sun size={15} /> : <Moon size={15} />}
+    </button>
+  );
+}
 
 export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
   const [open, setOpen] = useState(false);
@@ -85,7 +108,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
   return (
     <nav
       className="fixed top-0 left-0 right-0 z-50 bg-card border-b border-border pt-[env(safe-area-inset-top,0px)]"
-      style={{ boxShadow: "0 1px 3px rgba(26,31,54,0.04)" }}
+      style={{ boxShadow: "var(--card-shadow)" }}
     >
       <div className="max-w-6xl mx-auto w-full min-w-0 px-5 sm:px-8 h-[56px] grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-2">
         <button
@@ -156,6 +179,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
               </button>
             </>
           )}
+          <AppearanceToggle />
         </div>
 
         {/* Phone and tablet: sign up stays on the bar, because it is the one thing a first time
@@ -174,6 +198,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
               SIGN UP
             </button>
           )}
+          <AppearanceToggle />
           <button
             type="button"
             aria-expanded={open}
@@ -195,7 +220,7 @@ export function Nav({ page, setPage, user, onOpenAuth, onSignOut }: NavProps) {
             <div
               role="menu"
               className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 max-h-[calc(100dvh-var(--nav-offset)-1.5rem)] overflow-y-auto rounded-xl border border-border bg-card py-1.5"
-              style={{ boxShadow: "0 12px 32px rgba(26,31,54,0.14)" }}
+              style={{ boxShadow: "var(--card-shadow)" }}
             >
               {LINKS.map((item) => (
                 <button
