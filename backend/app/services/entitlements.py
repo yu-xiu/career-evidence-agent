@@ -13,6 +13,7 @@ cost real money by then. Events are insert only.
 from __future__ import annotations
 
 import logging
+from calendar import monthrange
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal
@@ -37,24 +38,73 @@ UsageKind = Literal[
     "screenshot_read",
 ]
 
-# Same numbers as the pricing page. `analyses` is the only one the UI shows today.
-# A None limit means no quota: `staff` is for maintenance and testing accounts, which have
-# no Stripe subscription to read a plan from and must not be stopped by a cap.
+# Same numbers as the pricing page, keyed by the usage kind each action records.
+#
+# A kind that is absent from a plan's `limits` has no cap. That is what "included" means on
+# the paid cards: Beta Pro buys analyses by the month and everything on demand comes with
+# it. `staff` is for maintenance and testing accounts, which have no Stripe subscription to
+# read a plan from and must not be stopped by anything.
+#
+# `interview_topics`, `prep_plan`, and `screenshot_read` are capped nowhere on purpose. No
+# plan on the pricing page names a number for them, and a cap the page never promised would
+# refuse work the person was never told was rationed.
+METERED_KINDS: tuple[UsageKind, ...] = (
+    "analysis",
+    "rewrite",
+    "workspace_scan",
+    "interview_set",
+    "interview_score",
+)
+
 PLANS: dict[str, dict] = {
-    "free": {"name": "Free", "analyses": 2},
-    "beta_monthly": {"name": "Beta Pro", "analyses": 20},
-    "beta_quarterly": {"name": "Beta Pro", "analyses": 20},
-    "staff": {"name": "Staff", "analyses": None},
+    "free": {
+        "name": "Free",
+        "limits": {
+            "analysis": 2,
+            "rewrite": 2,
+            "workspace_scan": 2,
+            "interview_set": 2,
+            "interview_score": 3,
+        },
+    },
+    "beta_monthly": {"name": "Beta Pro", "limits": {"analysis": 200}},
+    "beta_quarterly": {"name": "Beta Pro", "limits": {"analysis": 250}},
+    "staff": {"name": "Staff", "limits": {}},
 }
+
+# What one of each action is called in the sentence the user reads. Singular, plural.
+ACTION_NAMES: dict[str, tuple[str, str]] = {
+    "analysis": ("analysis", "analyses"),
+    "rewrite": ("resume rewrite", "resume rewrites"),
+    "workspace_scan": ("Evidence Agent scan", "Evidence Agent scans"),
+    "interview_set": ("interview set", "interview sets"),
+    "interview_score": ("answer score", "answer scores"),
+    "interview_topics": ("topic sort", "topic sorts"),
+    "prep_plan": ("prep plan", "prep plans"),
+    "screenshot_read": ("screenshot read", "screenshot reads"),
+}
+
+
+def action_name(kind: UsageKind, count: int) -> str:
+    singular, plural = ACTION_NAMES.get(kind, (kind, kind))
+    return singular if count == 1 else plural
 
 
 @dataclass(frozen=True)
 class Plan:
     id: PlanId
     name: str
-    analyses_limit: int | None
-    """None means unlimited."""
+    limits: dict[str, int]
+    """Cap per usage kind. A missing key means that action has no cap on this plan."""
     period_start: datetime
+
+    def limit_for(self, kind: UsageKind) -> int | None:
+        """None means unlimited."""
+        return self.limits.get(kind)
+
+    @property
+    def analyses_limit(self) -> int | None:
+        return self.limit_for("analysis")
 
 
 def _month_start() -> datetime:
@@ -62,13 +112,49 @@ def _month_start() -> datetime:
     return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
+def _shift_months(anchor: datetime, months: int) -> datetime:
+    """`anchor` moved forward by whole months, counted from the anchor every time.
+
+    Shifting from the anchor rather than from the previous result is what stops a period
+    that starts on the 31st from walking backwards: Jan 31 goes to Feb 28 and then to
+    Mar 31, not to Mar 28.
+    """
+    total = anchor.month - 1 + months
+    year = anchor.year + total // 12
+    month = total % 12 + 1
+    return anchor.replace(year=year, month=month, day=min(anchor.day, monthrange(year, month)[1]))
+
+
+def _month_slice_start(period_start: datetime) -> datetime:
+    """The start of the month inside a billing period that today falls in.
+
+    Every cap on the pricing page is worded per month, including the quarterly plan. Its
+    Stripe period is three months long, so counting from `current_period_start` would hand
+    someone one month of analyses to spread over a quarter. The window is therefore a month
+    anchored on the billing date, which also self corrects a `current_period_start` the
+    webhook has not refreshed yet.
+    """
+    now = datetime.now(timezone.utc)
+    months = 0
+    while _shift_months(period_start, months + 1) <= now:
+        months += 1
+    return _shift_months(period_start, months)
+
+
 def _parse(value: str | None) -> datetime | None:
+    """A stored timestamp, always UTC aware.
+
+    The column is `timestamptz`, so a value read back through the API carries an offset. The
+    fallback is for a row written by hand: the window maths compares against `now`, and one
+    naive datetime in that comparison would raise rather than mismeter.
+    """
     if not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def plan_for(db: Client, user_id: str) -> Plan:
@@ -88,15 +174,17 @@ def plan_for(db: Client, user_id: str) -> Plan:
     if plan_id not in PLANS:
         plan_id = "free"
 
-    # A paid plan is metered over the period Stripe is charging for. Free and staff have no
-    # period of their own, so they count against the calendar month.
+    # Every cap is worded per month. A paid plan counts from its billing date, so the month
+    # a person gets is the month they are paying for. Free and staff have no billing date of
+    # their own and count against the calendar month.
     metered = plan_id not in ("free", "staff")
-    period_start = _parse(row.get("current_period_start")) if metered else None
+    billed_from = _parse(row.get("current_period_start")) if metered else None
+    period_start = _month_slice_start(billed_from) if billed_from else None
     spec = PLANS[plan_id]
     return Plan(
         id=plan_id,  # type: ignore[arg-type]
         name=spec["name"],
-        analyses_limit=spec["analyses"],
+        limits=dict(spec["limits"]),
         period_start=period_start or _month_start(),
     )
 
@@ -144,45 +232,54 @@ class Quota:
         return self.left == 0
 
 
-def analyses_quota(db: Client, user_id: str) -> Quota:
+def quota_for(db: Client, user_id: str, kind: UsageKind) -> Quota:
     plan = plan_for(db, user_id)
     return Quota(
         plan=plan,
-        used=count(db, user_id, "analysis", plan.period_start),
-        limit=plan.analyses_limit,
+        used=count(db, user_id, kind, plan.period_start),
+        limit=plan.limit_for(kind),
     )
 
 
-def require_analysis(db: Client, user_id: str) -> None:
-    """Refuse a scored run the plan does not cover.
+def analyses_quota(db: Client, user_id: str) -> Quota:
+    return quota_for(db, user_id, "analysis")
 
-    Called before the analysis row is written and before any model call, so a refused run
-    costs nothing and leaves no half finished history behind.
+
+def require(db: Client, user_id: str, kind: UsageKind) -> None:
+    """Refuse a billable action the plan does not cover.
+
+    Every caller runs this before its model call, so a refused action costs nothing. The
+    analysis route also runs it before the row is written, so a refused run leaves no half
+    finished history behind. The routes that cache their result on a row check the cache
+    first, because reopening work already paid for must stay free even at zero left.
 
     `Quota.reached` is the only place that decides, so what the account page counts down and
-    what this route refuses can never drift apart.
+    what a route refuses can never drift apart.
 
-    The 402 body names the plan and the counts. That is what lets the page the person was
-    on offer the upgrade in place, instead of sending them off to compare plans while the
-    job they were about to analyse is still sitting in the form.
+    The 402 body names the plan, the action, and the counts. That is what lets the page the
+    person was standing on offer the upgrade in place, instead of sending them off to
+    compare plans while the work they asked for is still on screen.
     """
-    quota = analyses_quota(db, user_id)
+    quota = quota_for(db, user_id, kind)
     if not quota.reached:
         return
 
-    log.info("analysis refused user=%s plan=%s used=%s", user_id, quota.plan.id, quota.used)
+    log.info("%s refused user=%s plan=%s used=%s", kind, user_id, quota.plan.id, quota.used)
+    limit = quota.limit
+    named = action_name(kind, limit or 0)
     raise HTTPException(
         status.HTTP_402_PAYMENT_REQUIRED,
         {
-            "code": "analysis_quota_reached",
+            "code": f"{kind}_quota_reached",
             "message": (
-                f"You have used all {quota.limit} free analyses this month."
+                f"You have used all {limit} free {named} this month."
                 if quota.plan.id == "free"
-                else f"You have used all {quota.limit} analyses in this billing period."
+                else f"You have used all {limit} {named} this month."
             ),
             "planId": quota.plan.id,
+            "kind": kind,
             "used": quota.used,
-            "limit": quota.limit,
+            "limit": limit,
         },
     )
 

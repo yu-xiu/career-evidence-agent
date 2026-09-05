@@ -99,6 +99,9 @@ async def generate(
     db: Client = Depends(user_client),
     user: CurrentUser = Depends(get_current_user),
 ) -> list[InterviewQuestion]:
+    # First, because the Experience search below is already an embedding call.
+    entitlements.require(db, user.id, "interview_set")
+
     chunks = await memory_service.search(db, user.id, payload.jdText, limit=10)
     memory_text = "\n".join(f"- {c['content']}" for c in chunks) or "Experience is empty."
 
@@ -187,8 +190,16 @@ async def topics(
 @router.post("/evaluate", response_model=InterviewFeedback)
 async def evaluate(
     payload: InterviewEvaluateRequest,
+    db: Client = Depends(user_client),
     user: CurrentUser = Depends(get_current_user),
 ) -> InterviewFeedback:
+    """Score one answer.
+
+    `db` is here for the quota read alone. Nothing about a score is stored: the page owns
+    the run and saves it through the session routes.
+    """
+    entitlements.require(db, user.id, "interview_score")
+
     followup = f"\n\nFOLLOW-UP ANSWER:\n{payload.followupAnswer}" if payload.followupAnswer else ""
     feedback = await structured(
         prompts.INTERVIEW_EVALUATE_SYSTEM,

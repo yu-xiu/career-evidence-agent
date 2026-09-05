@@ -16,7 +16,7 @@ from supabase import Client
 
 from ..auth import CurrentUser, get_current_user
 from ..db import service_client, user_client
-from ..schemas import AccountOut, AccountUsage
+from ..schemas import AccountOut, AccountUsage, ActionUsage
 from ..services import entitlements
 
 log = logging.getLogger(__name__)
@@ -85,19 +85,29 @@ async def get_account(
     row = profile.data[0] if profile.data else {}
     name = row.get("display_name") or (user.email.split("@")[0] if user.email else "You")
 
-    quota = entitlements.analyses_quota(db, user.id)
+    plan = entitlements.plan_for(db, user.id)
+    actions: dict[str, ActionUsage] = {}
+    for kind in entitlements.METERED_KINDS:
+        quota = entitlements.Quota(
+            plan=plan,
+            used=entitlements.count(db, user.id, kind, plan.period_start),
+            limit=plan.limit_for(kind),
+        )
+        actions[kind] = ActionUsage(used=quota.used, limit=quota.limit, left=quota.left)
+    analysis = actions["analysis"]
 
     return AccountOut(
         email=user.email,
         name=name,
         createdAt=row.get("created_at"),
-        planId=quota.plan.id,
-        planName=quota.plan.name,
+        planId=plan.id,
+        planName=plan.name,
         usage=AccountUsage(
-            analysesUsed=quota.used,
-            analysesLimit=quota.limit,
-            analysesLeft=quota.left,
-            periodStart=quota.plan.period_start.isoformat(),
+            analysesUsed=analysis.used,
+            analysesLimit=analysis.limit,
+            analysesLeft=analysis.left,
+            periodStart=plan.period_start.isoformat(),
+            actions=actions,
         ),
     )
 

@@ -33,7 +33,7 @@ async def create_analysis(
 ) -> AnalysisResult:
     # Before the row and before the agent: a run the plan does not cover must not appear in
     # history, and must not spend a model call on its way to being refused.
-    entitlements.require_analysis(db, user.id)
+    entitlements.require(db, user.id, "analysis")
 
     created = (
         db.table("analyses")
@@ -117,6 +117,11 @@ async def workspace_scan(
     if not rows:
         return []
 
+    # After the stored result and after the row count, before the first model call. A scan
+    # already paid for keeps opening at zero left, and an analysis with nothing to scan is
+    # not worth refusing anyone over.
+    entitlements.require(db, user.id, "workspace_scan")
+
     status_of = {row["requirement"]: row["status"] for row in rows}
     with usage.session() as calls:
         scanned = await AnalysisAgent(db, user.id).scan_workspace(
@@ -181,6 +186,10 @@ async def rewrites(
     rows = [row for row in rows if (row.get("resume_evidence") or "") != UNREAD_EVIDENCE]
     if not rows:
         return []
+
+    # Same order as the scan: stored rewrites still open for free at zero left, and an
+    # analysis with no half proven line to sharpen costs nobody a rewrite.
+    entitlements.require(db, user.id, "rewrite")
 
     resume = found[0].get("resume_text") or ""
     with usage.session() as calls:

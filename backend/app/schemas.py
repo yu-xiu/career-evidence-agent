@@ -349,6 +349,14 @@ class PortalOut(BaseModel):
 # ------------------------------------------------------------------- account
 
 
+class ActionUsage(BaseModel):
+    used: int
+    limit: int | None
+    """Null means no quota on this action."""
+    left: int | None
+    """Null means nothing is stopping the next one."""
+
+
 class AccountUsage(BaseModel):
     analysesUsed: int
     analysesLimit: int | None
@@ -356,6 +364,8 @@ class AccountUsage(BaseModel):
     analysesLeft: int | None
     """Null means nothing is stopping the next run: no cap, or no Stripe keys to sell one."""
     periodStart: str
+    actions: dict[str, ActionUsage] = {}
+    """Per kind counts for the actions the pricing page names. Same numbers a 402 refuses on."""
 
 
 class AccountOut(BaseModel):
