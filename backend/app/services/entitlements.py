@@ -45,15 +45,16 @@ UsageKind = Literal[
 # it. `staff` is for maintenance and testing accounts, which have no Stripe subscription to
 # read a plan from and must not be stopped by anything.
 #
-# `interview_topics`, `prep_plan`, and `screenshot_read` are capped nowhere on purpose. No
-# plan on the pricing page names a number for them, and a cap the page never promised would
-# refuse work the person was never told was rationed.
+# `interview_topics` and `prep_plan` are capped nowhere on purpose. No plan on the pricing
+# page names a number for them, and a cap the page never promised would refuse work the
+# person was never told was rationed.
 METERED_KINDS: tuple[UsageKind, ...] = (
     "analysis",
     "rewrite",
     "workspace_scan",
     "interview_set",
     "interview_score",
+    "screenshot_read",
 )
 
 PLANS: dict[str, dict] = {
@@ -65,6 +66,11 @@ PLANS: dict[str, dict] = {
             "workspace_scan": 2,
             "interview_set": 2,
             "interview_score": 3,
+            # Generous next to the others because the constraint is not the model bill. One
+            # read costs about half an analysis. It carries a number so the route can refuse
+            # a loop: four 8 MB images per call, read synchronously, would saturate the API
+            # long before it cost anything.
+            "screenshot_read": 8,
         },
     },
     "beta_monthly": {"name": "Beta Pro", "limits": {"analysis": 200}},

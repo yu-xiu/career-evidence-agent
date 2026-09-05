@@ -92,6 +92,7 @@ def delete_memory(entry_id: str, db: Client = Depends(user_client)) -> None:
 @router.post("/screenshots", response_model=list[MemoryDraftOut])
 async def read_screenshots(
     files: list[UploadFile] = File(...),
+    db: Client = Depends(user_client),
     user: CurrentUser = Depends(get_current_user),
 ) -> list[MemoryDraftOut]:
     """Read work off screenshots into draft entries. The images are not stored.
@@ -99,6 +100,7 @@ async def read_screenshots(
     Nothing is written here. The drafts come back for the person to correct and save, so
     a cropped screenshot or a misread number never becomes a claim on their record.
     """
+    entitlements.require(db, user.id, "screenshot_read")
     try:
         drafts = await screenshot.read(files)
     except TimeoutError:

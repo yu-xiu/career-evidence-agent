@@ -19,6 +19,7 @@ def test_free_on_demand_caps_match_the_pricing_page():
     assert limits["workspace_scan"] == 2
     assert limits["interview_set"] == 2
     assert limits["interview_score"] == 3
+    assert limits["screenshot_read"] == 8
 
 
 def test_paid_plans_cap_analyses_only():
@@ -37,9 +38,18 @@ def test_metered_kinds_are_the_ones_the_page_names():
         "workspace_scan",
         "interview_set",
         "interview_score",
+        "screenshot_read",
     )
     for kind in METERED_KINDS:
         assert kind in ACTION_NAMES
+
+
+def test_uncapped_kinds_stay_out_of_every_plan():
+    """A kind the pricing page names no number for must not appear in a plan's limits."""
+    for kind in ("interview_topics", "prep_plan"):
+        assert kind not in METERED_KINDS
+        for plan in PLANS.values():
+            assert kind not in plan["limits"]
 
 
 def test_action_name_picks_plural_past_one():
