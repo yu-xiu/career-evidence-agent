@@ -120,7 +120,7 @@ One row per user. Missing row means Free.
 
 Paid usage is metered over Stripe's period, not the calendar month. Someone who subscribes on the 20th must not reset on the 1st.
 
-Webhook events arrive out of order. Each handler overwrites the row from the object Stripe just sent. Do not patch fields incrementally.
+Webhook events arrive out of order and are retried for days, so the object on the event is not necessarily current. Retrieve the subscription and write the row from that read, whole rather than field by field. Writing the payload lets an update that was generated before a cancellation, and delivered after it, put the paid plan back.
 
 Never let a webhook demote `staff`. Skip the write if the current `plan_id` is staff.
 
@@ -172,7 +172,9 @@ Checkout session fields that must be set on the server:
 
 Never accept a price id, customer id, or user id from the browser.
 
-On `checkout.session.completed`, retrieve the subscription and name the plan from **its price id**, not from the plan id you sent. On `customer.subscription.updated` and `customer.subscription.deleted`, write the row from that object. A canceled (or equivalent) status maps the plan back to Free so the quota leaves with the payment.
+On `checkout.session.completed`, check `payment_status` first. A completed session is not a paid one: Stripe completes it when the order is placed, and a delayed notification method leaves it unpaid until the money lands. Only `paid` and `no_payment_required` may grant a plan. Anything else stores the customer id and waits for the subscription event that follows the payment.
+
+Every subscription event, and the paid session too, then retrieves the subscription and writes the row from that read. Name the plan from **its price id**, never from the plan id you sent. A canceled (or equivalent) status maps the plan back to Free so the quota leaves with the payment. If the retrieve fails, write nothing: guessing either sells access nobody paid for or takes away access somebody did, and Stripe will retry the event.
 
 Map Stripe statuses into the three you store. Anything not clearly paid and not clearly gone is `past_due`, which the app should treat as Free until it recovers.
 

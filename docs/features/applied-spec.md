@@ -28,4 +28,4 @@ Deleting an application clears the link and keeps the practice.
 
 ## What is not built
 
-Quota enforcement on the prep plan route. The Free number lives on the pricing page but nothing refuses yet. There is no calendar or email reminder.
+Quota enforcement on the prep plan route. It records usage and refuses nobody, because the pricing page names no number for it. There is no calendar or email reminder.

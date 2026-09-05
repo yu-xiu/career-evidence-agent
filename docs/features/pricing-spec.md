@@ -6,11 +6,17 @@ Public page `/pricing`. Three columns on a wide screen: Free, Beta Pro monthly, 
 
 ## Plans
 
-**Free.** 2 analyses / month. Reopen saved runs free. Unlimited Experience and Applied. 2 resume rewrites, 2 Evidence Agent scans, 2 interview sets, 3 answer scores.
+**Free.** 2 analyses / month. Reopen saved runs free. Save the resume as PDF or .txt. Unlimited Experience and Applied. 2 resume rewrites, 2 Evidence Agent scans, 2 interview sets, 3 answer scores, 8 Experience screenshot reads.
 
-**Beta Pro monthly.** $15 / month (list $29). 200 analyses / month. Same reopen and unlimited storage. Resume rewrites, Evidence Agent, interview sets, and answer scoring included.
+The PDF and .txt row is on every card because the download is free on every plan and is never metered. It is worded as the resume on the page rather than a tailored resume: Keep and Pass live in browser state, so the file is this version of the document. See [`resume-edits-spec.md`](./resume-edits-spec.md).
 
-**Beta Pro quarterly.** $39 / quarter (about $13 / month). 250 analyses / month, the reason to commit to a quarter. Everything else matches monthly.
+**Beta Pro monthly.** $15 / month (list $20). 200 analyses / month. Same reopen and unlimited storage. Resume rewrites, Evidence Agent, interview sets, answer scoring, and screenshot reads included.
+
+**Beta Pro quarterly.** $39 / quarter (list $45, about $13 / month). 250 analyses / month, the reason to commit to a quarter. Everything else matches monthly.
+
+The page carries a founding price promise above the cards: the first 50 subscribers keep the price they signed up at for as long as the subscription stays active, and a later list price rise does not reach them. Nothing in the code enforces this. Stripe keeps an existing subscription on the Price it was created with, so honouring it means leaving those subscriptions alone and creating a new Price for the new rate rather than editing the old one.
+
+The screenshot cap is looser than the others because the constraint is not the model bill. One read costs about half an analysis. It carries a number so the route can refuse a loop: four 8 MB images per call, read synchronously on a single API process, saturates the service long before it costs anything.
 
 ## Checkout
 
@@ -22,7 +28,11 @@ Account can open `POST /billing/portal` for the Stripe Customer Portal. Without 
 
 The plan comes from the `subscriptions` row. No row means Free.
 
-`POST /billing/webhook` writes that row. It verifies the Stripe signature, then handles `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`. The plan is read back from the price on the subscription rather than from the plan id the browser sent. A canceled subscription is written back as Free, so the quota goes with it. A `staff` row is never touched by a webhook.
+`POST /billing/webhook` writes that row. It verifies the Stripe signature, then handles `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`.
+
+A completed Checkout session only grants a plan when its `payment_status` is `paid` or `no_payment_required`. Stripe completes the session when the order is placed, so a delayed notification method can complete one before the money lands; that case stores the customer id and waits for the subscription event that follows the payment.
+
+Every handler then retrieves the subscription and writes the row from that read rather than from the event payload, because events are retried for days and are not ordered: an update generated before a cancellation and delivered after it would otherwise put the paid plan back. The plan is named from the price on the subscription rather than from the plan id the browser sent. A canceled subscription is written back as Free, so the quota goes with it. A failed retrieve writes nothing and waits for Stripe to retry. A `staff` row is never touched by a webhook.
 
 Local testing needs the Stripe CLI:
 
@@ -32,7 +42,7 @@ stripe listen --forward-to localhost:8000/billing/webhook
 
 Put the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET` and restart the API.
 
-Usage is counted from `usage_events`, one row written after each billable action succeeds: an analysis, a rewrite, a workspace scan, an interview set, an answer score, a prep plan. Reopening a saved run writes nothing. Re-running the same job writes another event.
+Usage is counted from `usage_events`, one row written after each billable action succeeds: an analysis, a rewrite, a workspace scan, an interview set, an answer score, a screenshot read, a prep plan. Reopening a saved run writes nothing. Re-running the same job writes another event.
 
 ## The wall
 
@@ -50,7 +60,9 @@ Clicking Subscribe writes the resume, title, job description, file name, and pri
 
 Enforcement follows `STRIPE_SECRET_KEY` rather than a bypass flag. A deployment with no keys never walls anyone, because capping someone at 2 runs while there is no way to pay just breaks the product. Staff has no cap. A lapsed paid plan reads as Free, so it is capped at 2.
 
-Rewrite, workspace scan, interview set, and answer score refuse the same way as analyses. Each answers 402 with `{ code, message, planId, kind, used, limit }` before the model call. A stored rewrite or scan still opens for free at zero left. Prep plan and topic sort record usage and have no cap, because the pricing page never named a number for them.
+Rewrite, workspace scan, interview set, answer score, and Experience screenshot read refuse the same way as analyses. Each answers 402 with `{ code, message, planId, kind, used, limit }` before the model call. A stored rewrite or scan still opens for free at zero left. Prep plan and topic sort record usage and have no cap, because the pricing page never named a number for them.
+
+The screenshot importer reads `GET /account` when it opens, so a plan already at zero shows the wall before anyone picks four images. The 402 still guards the race.
 
 Free that hits a cap sees Subscribe monthly on the page they were on. Beta Pro that hits its analysis cap has no higher tier, so the card points at the chat button in the bottom right corner.
 

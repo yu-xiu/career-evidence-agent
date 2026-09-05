@@ -15,6 +15,8 @@ JSON bodies and responses use camelCase.
 
 Body: `{ message, replyEmail?, page? }`. Returns `{ status: "sent" }`. Needs `RESEND_API_KEY`. Without it the route returns 503.
 
+The limit is 5 per hour per address, and over it is 429. The address is the rightmost public `X-Forwarded-For` entry, the one our own proxy appended, because the leftmost is whatever the caller typed and keying on it lets one client look like a new network on every request.
+
 ## Account
 
 | Method | Path | What it does |
@@ -76,7 +78,7 @@ A rewrite is only for `partial` evidence. A match needs no edit. A gap has no so
 
 Entry kinds are `project`, `experience`, `skill`, and `evidence`. The UI mainly uses project and experience.
 
-`POST /memory/screenshots` is multipart, with the images under a repeated `files` field. Up to 4 per call, PNG, JPEG, or WEBP, each under 8 MB. It returns `[{ kind, title, body, metadata }]` with no id, because nothing was written: the person checks each draft and saves it through `POST /memory`. The images are read in memory and dropped. An empty list means the images showed no work history, which is a normal answer and not an error. 415 is the wrong file type, 413 is too large, 400 is no images or too many, and 504 is a read that ran past the deadline. The call is a model call and is counted as `screenshot_read`.
+`POST /memory/screenshots` is multipart, with the images under a repeated `files` field. Up to 4 per call, PNG, JPEG, or WEBP, each under 8 MB. It returns `[{ kind, title, body, metadata }]` with no id, because nothing was written: the person checks each draft and saves it through `POST /memory`. The images are read in memory and dropped. An empty list means the images showed no work history, which is a normal answer and not an error. 415 is the wrong file type, 413 is too large, 400 is no images or too many, and 504 is a read that ran past the deadline. The call is a model call, counted as `screenshot_read`, and it returns the same **402** shape as analyses with `kind` set to `screenshot_read` when the plan is out. That check runs before the model, so a refused read costs nothing.
 
 ## Interview
 
@@ -131,4 +133,4 @@ Checkout calls Stripe `checkout.sessions.create`. Without `STRIPE_SECRET_KEY` ch
 
 Portal returns 404 until the person has a `stripe_customer_id`, which the webhook writes.
 
-The webhook needs `STRIPE_WEBHOOK_SECRET` and returns 400 on a bad signature. It handles `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`. Any other event gets a 200 and is dropped.
+The webhook needs `STRIPE_WEBHOOK_SECRET` and returns 400 on a bad signature. It handles `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`. Any other event gets a 200 and is dropped. A session whose `payment_status` is not `paid` or `no_payment_required` stores the customer id without granting a plan. Every handler reads the subscription back from Stripe rather than trusting the event payload, so a retried or out of order delivery cannot revive a canceled plan.

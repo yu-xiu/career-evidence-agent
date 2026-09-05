@@ -18,7 +18,7 @@ The person can paste, drop, or browse to a screenshot of their own work: a resum
 
 Drafts are not saved. Each one opens in the ordinary entry form, and the person corrects it and saves, or discards it. A screenshot crops a line and a metric can be misread, so the person files it, not the machine. The images are read in memory and never stored.
 
-The read is a model call and is counted as `screenshot_read`. No cap refuses it today.
+The read is a model call, counted as `screenshot_read` and capped. Free gets 8 a month and the paid plans include it. `POST /memory/screenshots` runs `entitlements.require` before the model call, so a refused read costs nothing, and the importer shows the upgrade card in place of the drop zone. It also reads `GET /account` when it opens, so a plan already at zero says so before anyone picks four images.
 
 ## Ingest from analysis
 

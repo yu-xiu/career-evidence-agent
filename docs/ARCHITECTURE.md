@@ -201,7 +201,7 @@ Account shows analyses used against the plan cap. Every cap is per month. Free a
 
 `entitlements.require` refuses a billable action the plan does not cover. It runs before the model call, and on `POST /analyses` also before the row is written, so a refused action costs nothing. It answers 402 with `{ code, message, planId, kind, used, limit }`. The page that was blocked reads that and shows the upgrade card in place. Free sees Subscribe. Beta Pro that has used its month of analyses has no higher tier, so the card points at the chat button in the bottom right corner.
 
-Rewrites, workspace scan, interview generate, and interview evaluate refuse the same way. A stored rewrite or scan still opens at zero left. Topic sort, prep plan, and screenshot read record usage and have no cap.
+Rewrites, workspace scan, interview generate, interview evaluate, and the Experience screenshot read refuse the same way. A stored rewrite or scan still opens at zero left. Topic sort and prep plan record usage and have no cap.
 
 `entitlements.Quota.left` is the single verdict. It is null when nothing is counting, which covers staff and any deployment with an empty `STRIPE_SECRET_KEY`, because a cap with no way to pay is a broken product. `reached` is `left == 0`. `GET /account` publishes the same numbers as `usage.actions`, so the count a page shows and the refusal the route hands back can never disagree.
 
@@ -302,5 +302,5 @@ These are product rules, not style nits. A change that violates one is a bug.
 - SSE live agent trace, and a results view for the stored `trace` list
 - Account export
 - Password reset as a first class flow
-- Quota enforcement on the on demand routes (rewrite, scan, interview, prep plan). Only `POST /analyses` refuses today
+- Quota enforcement on prep plan and topic sort. Those two record usage and refuse nobody, because no plan on the pricing page names a number for them
 - A paid model tier (`premium_model` / `tier=max` has no caller)
