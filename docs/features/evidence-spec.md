@@ -22,7 +22,7 @@ On request, `POST /analyses/{id}/workspace-scan` searches Experience for each no
 
 Writing a match into Experience does not raise the score until it is also on the resume and the person analyzes this job again.
 
-Scan waits for the Scan button. Opening the tab is free. The result is stored on `analyses.workspace_scan`. A later open reuses it and does not rebill.
+Scan waits for the Scan button. Opening the tab is free. The result is stored on `analyses.workspace_scan`. A later open reuses it and does not rebill. A 402 means the plan is out of scans. The tab stays put and shows the upgrade card.
 
 Null on that column means never generated. An empty list means generated and nothing to show. The button depends on that.
 

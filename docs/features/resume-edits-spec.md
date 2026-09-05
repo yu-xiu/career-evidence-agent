@@ -8,7 +8,7 @@ Related: [`resume-analysis-spec.md`](./resume-analysis-spec.md), [`evidence-spec
 
 Resume Edits loads the uploaded resume onto the template as soon as the tab opens. That page is this version of the document, free to view and download. `GET /analyses/{id}/resume-text` supplies the source text. The template matches `frontend/public/resume-template.pdf`.
 
-Suggest rewrites is the paid step (`POST /analyses/{id}/rewrites`). Opening the tab only loads the page. A stored result on `analyses.rewrites` means a later open does not call the model again.
+Suggest rewrites is the paid step (`POST /analyses/{id}/rewrites`). Opening the tab only loads the page. A stored result on `analyses.rewrites` means a later open does not call the model again. A 402 means the plan is out of rewrites. The tab stays put and shows the upgrade card.
 
 Null on that column means never asked. `[]` means asked and empty. The button depends on this.
 

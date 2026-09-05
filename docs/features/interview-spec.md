@@ -54,4 +54,4 @@ Rounds and practice are different things. Rounds are what a real interviewer ask
 
 ## What is not built
 
-Quota enforcement on generate, evaluate, and topic sort. Those routes record usage. Only `POST /analyses` refuses today. SSE live scoring is not built.
+Quota enforcement on topic sort. That route records usage and has no cap, because the pricing page never named a number for it. SSE live scoring is not built.

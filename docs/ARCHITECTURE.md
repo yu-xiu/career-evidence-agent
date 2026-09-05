@@ -197,11 +197,13 @@ A scored run fans out into many model calls. Totals land in `analyses.token_usag
 
 On demand tabs stay off the graph so a person who never opens them is not billed for them.
 
-Account shows analyses used against the plan cap. Free and staff count from the first of the UTC month. A paid plan counts from `subscriptions.current_period_start`. `confidence_threshold` and `premium_model` remain in settings and are unused.
+Account shows analyses used against the plan cap. Every cap is per month. Free and staff count from the first of the UTC month. A paid plan counts from a month anchored on `subscriptions.current_period_start`, so the quarterly plan gets its monthly cap three times over a quarter instead of once. `confidence_threshold` and `premium_model` remain in settings and are unused.
 
-`POST /analyses` is the one metered route that refuses. `entitlements.require_analysis` runs before the row is inserted and before any model call, so a refused run costs nothing and never lands in history. It answers 402 with `{ code, message, planId, used, limit }`, which is what lets the analysis page offer the upgrade next to the job that was blocked. Rewrites, workspace scan, interview, and the prep plan still record usage without a cap.
+`entitlements.require` refuses a billable action the plan does not cover. It runs before the model call, and on `POST /analyses` also before the row is written, so a refused action costs nothing. It answers 402 with `{ code, message, planId, kind, used, limit }`. The page that was blocked reads that and shows the upgrade card in place. Free sees Subscribe. Beta Pro that has used its month of analyses has no higher tier, so the card points at the chat button in the bottom right corner.
 
-`entitlements.Quota.left` is the single verdict. It is null when nothing is counting, which covers staff and any deployment with an empty `STRIPE_SECRET_KEY`, because a cap with no way to pay is a broken product. `reached` is `left == 0`. `GET /account` publishes the same number as `usage.analysesLeft`, so the count the analysis page shows next to Run and the refusal the route hands back can never disagree.
+Rewrites, workspace scan, interview generate, and interview evaluate refuse the same way. A stored rewrite or scan still opens at zero left. Topic sort, prep plan, and screenshot read record usage and have no cap.
+
+`entitlements.Quota.left` is the single verdict. It is null when nothing is counting, which covers staff and any deployment with an empty `STRIPE_SECRET_KEY`, because a cap with no way to pay is a broken product. `reached` is `left == 0`. `GET /account` publishes the same numbers as `usage.actions`, so the count a page shows and the refusal the route hands back can never disagree.
 
 ## Database design
 

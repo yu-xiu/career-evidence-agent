@@ -21,14 +21,14 @@ Body: `{ message, replyEmail?, page? }`. Returns `{ status: "sent" }`. Needs `RE
 | --- | --- | --- |
 | POST | `/account/register` | Write a `profiles` row. Safe to call again. Used after signup and after email sign-in. |
 | POST | `/account/signin` | OAuth gate: allow the session only if a profile exists. |
-| GET | `/account` | Plan, email, name, and analyses used this period. |
+| GET | `/account` | Plan, email, name, and usage this period (analyses plus on demand actions). |
 | DELETE | `/account` | Delete the Auth user. Cascades drop their rows. |
 
 OAuth sign-in without a profile returns 403. An empty Auth user with no data may be deleted. Email sign-in backfills the profile via register.
 
 `GET /account` reads the plan from `subscriptions` and counts `usage_events`. No row means Free, metered over the calendar month. A paid plan is metered over the Stripe period.
 
-`usage` is `{ analysesUsed, analysesLimit, analysesLeft, periodStart }`. `analysesLimit` is null on staff. `analysesLeft` is null whenever nothing is stopping the next run, which covers staff and any deployment with no `STRIPE_SECRET_KEY`. Zero means the next `POST /analyses` will be refused, and the analysis page reads exactly that to show the upgrade card instead of the Run button.
+`usage` is `{ analysesUsed, analysesLimit, analysesLeft, periodStart, actions }`. `actions` is keyed by kind (`analysis`, `rewrite`, `workspace_scan`, `interview_set`, `interview_score`), each `{ used, limit, left }`. `limit` is null on staff and on a kind the plan does not cap. `left` is null whenever nothing is stopping the next one, which covers staff and any deployment with no `STRIPE_SECRET_KEY`. Zero means the next matching POST will be refused, and the page that would have sent it reads exactly that to show the upgrade card instead of the button.
 
 ## Analyses
 
@@ -52,7 +52,9 @@ jobTitle, jdText, resumeText, resumeLabel?, privacyMode?
 
 `privacyMode` defaults to true. On a scored run, email, phone, and street address are stripped before extract, evaluate, and ingest.
 
-`POST /analyses` returns **402** when the plan's analyses for this period are used up. The body is `{ detail: { code: "analysis_quota_reached", message, planId, used, limit } }`, and the check runs before the row and before the agent, so nothing is written or billed. It is skipped while `STRIPE_SECRET_KEY` is empty. `POST /analyses/match` is a free lookup and never returns 402.
+`POST /analyses` returns **402** when the plan's analyses for this period are used up. The body is `{ detail: { code: "analysis_quota_reached", message, planId, kind, used, limit } }`, and the check runs before the row and before the agent, so nothing is written or billed. It is skipped while `STRIPE_SECRET_KEY` is empty. `POST /analyses/match` is a free lookup and never returns 402.
+
+`POST /analyses/{id}/rewrites` and `POST /analyses/{id}/workspace-scan` return the same 402 shape with `kind` set to `rewrite` or `workspace_scan`. The check runs after a stored result is returned, so reopening work already paid for stays free at zero left.
 
 A rewrite is only for `partial` evidence. A match needs no edit. A gap has no source line, so a rewrite would be invented.
 
@@ -89,7 +91,7 @@ Entry kinds are `project`, `experience`, `skill`, and `evidence`. The UI mainly 
 | PATCH | `/interview/sessions/{id}` | Replace label, JD, questions, results, and queue index. |
 | DELETE | `/interview/sessions/{id}` | Delete one run. |
 
-Generate, evaluate, and topic sort are the billable calls (`interview_set`, `interview_score`, `interview_topics`). The session routes touch no model and are never metered, so reopening a saved run is free.
+Generate, evaluate, and topic sort are the billable calls (`interview_set`, `interview_score`, `interview_topics`). Generate and evaluate return **402** when the plan is out, same body as analyses, with `kind` set to `interview_set` or `interview_score`. Topic sort records usage and has no cap. The session routes touch no model and are never metered, so reopening a saved run is free.
 
 Generate takes `{ jdText, count, exclude, knownTopics }`. `exclude` is the prompts already in the bank. They go into the prompt as questions not to ask again, and anything that comes back matching one of them is dropped before the response is written, so a second batch widens the bank rather than rewording the first. The route can return fewer than `count` when the model repeats itself. `knownTopics` is the themes already on screen, so a second batch joins those groups instead of opening a near duplicate beside them.
 
