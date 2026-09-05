@@ -4,6 +4,14 @@ import type { PlanId } from "../types";
 /** `staff` is not for sale, so it is not in the pricing catalog. */
 export type AccountPlanId = PlanId | "staff";
 
+export type ActionUsage = {
+  used: number;
+  /** Null means no quota. */
+  limit: number | null;
+  /** Null means nothing is stopping the next one. */
+  left: number | null;
+};
+
 export type AccountSnapshot = {
   email: string;
   name: string;
@@ -17,6 +25,8 @@ export type AccountSnapshot = {
     /** Null means nothing is stopping the next run: no cap, or no Stripe keys to sell one. */
     analysesLeft: number | null;
     periodStart: string;
+    /** Per kind counts for rewrite, scan, interview set, and score. */
+    actions?: Record<string, ActionUsage>;
   };
 };
 

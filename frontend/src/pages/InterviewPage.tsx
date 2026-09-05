@@ -18,8 +18,11 @@ import {
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CustomQuestionsDialog } from "../components/CustomQuestionsDialog";
 import { PageShell } from "../components/PageShell";
+import { QuotaWall } from "../components/QuotaWall";
 import { Display, Mono } from "../components/Typography";
+import { getAccount, type AccountSnapshot } from "../lib/account";
 import { ApiError } from "../lib/api";
+import { quotaBlockFrom, quotaBlockFromAccount, type QuotaBlock } from "../lib/billing";
 import {
   classifyQuestions,
   createInterviewSession,
@@ -99,6 +102,14 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
   const [generating, setGenerating] = useState(false);
   const [generatingMore, setGeneratingMore] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [account, setAccount] = useState<AccountSnapshot | null>(null);
+  const [genBlocked, setGenBlocked] = useState<QuotaBlock | null>(null);
+  const [evalBlocked, setEvalBlocked] = useState<QuotaBlock | null>(null);
+
+  useEffect(() => {
+    void getAccount().then(setAccount).catch(() => setAccount(null));
+  }, []);
+
   const [bank, setBank] = useState<InterviewQuestion[]>([]);
   const [customRaw, setCustomRaw] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
@@ -198,6 +209,8 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
 
   /** Every question in the bank has a score. The moment to offer four more. */
   const allScored = bank.length > 0 && scoredCount === bank.length;
+  const genWall = genBlocked ?? quotaBlockFromAccount(account, "interview_set");
+  const evalWall = evalBlocked ?? quotaBlockFromAccount(account, "interview_score");
 
   const averageScore = useMemo(() => {
     const scores = bank.map((q) => results[q.id]?.feedback?.score).filter((s): s is number => typeof s === "number");
@@ -262,6 +275,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
 
   async function handleGenerate() {
     setGenError(null);
+    setGenBlocked(null);
     setGenerating(true);
     try {
       const kept = bank.filter((q) => q.source !== "generated");
@@ -269,8 +283,11 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
       const nextBank = [...kept, ...generated];
       setBank(nextBank);
       saveSession({ jdText, questions: nextBank });
+      void getAccount().then(setAccount).catch(() => undefined);
     } catch (err) {
-      setGenError(err instanceof Error ? err.message : "Could not generate questions.");
+      const refused = quotaBlockFrom(err);
+      if (refused) setGenBlocked(refused);
+      else setGenError(err instanceof Error ? err.message : "Could not generate questions.");
     } finally {
       setGenerating(false);
     }
@@ -279,6 +296,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
   /** Four more on top of the bank, then jump straight into the first of them. */
   async function handleGenerateMore() {
     setGenError(null);
+    setGenBlocked(null);
     setGeneratingMore(true);
     try {
       const more = await generateInterviewQuestions(
@@ -294,8 +312,11 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
       setBank(nextBank);
       saveSession({ questions: nextBank, queueIndex: bank.length });
       startPractice(bank.length, nextBank);
+      void getAccount().then(setAccount).catch(() => undefined);
     } catch (err) {
-      setGenError(err instanceof Error ? err.message : "Could not generate more questions.");
+      const refused = quotaBlockFrom(err);
+      if (refused) setGenBlocked(refused);
+      else setGenError(err instanceof Error ? err.message : "Could not generate more questions.");
     } finally {
       setGeneratingMore(false);
     }
@@ -474,6 +495,7 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
     if (!current) return;
     setEvaluating(true);
     setEvalError(null);
+    setEvalBlocked(null);
     try {
       const result = await evaluateInterviewAnswer({
         question: current,
@@ -488,8 +510,11 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
       setFeedback(result);
       setPhase("feedback");
       saveSession({ results: nextResults });
+      void getAccount().then(setAccount).catch(() => undefined);
     } catch (err) {
-      setEvalError(err instanceof Error ? err.message : "Evaluation failed.");
+      const refused = quotaBlockFrom(err);
+      if (refused) setEvalBlocked(refused);
+      else setEvalError(err instanceof Error ? err.message : "Evaluation failed.");
     } finally {
       setEvaluating(false);
     }
@@ -850,15 +875,15 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                 </button>
                 <button
                   type="button"
-                  disabled={generating || !jdText.trim()}
+                  disabled={generating || !jdText.trim() || Boolean(genWall)}
                   onClick={() => void handleGenerate()}
                   className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-                    generating || !jdText.trim()
+                    generating || !jdText.trim() || genWall
                       ? "bg-muted text-muted-foreground cursor-not-allowed"
                       : "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
                   }`}
                   style={
-                    generating || !jdText.trim()
+                    generating || !jdText.trim() || genWall
                       ? undefined
                       : { boxShadow: "0 2px 12px rgba(79,110,158,0.25)" }
                   }
@@ -868,7 +893,8 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                 </button>
               </div>
             </div>
-            {genError && <p className="text-sm text-destructive mt-3">{genError}</p>}
+            {genWall && <QuotaWall block={genWall} action="generate interview questions" />}
+            {genError && !genWall && <p className="text-sm text-destructive mt-3">{genError}</p>}
           </div>
 
           <div className="min-w-0 border border-border bg-muted/30 rounded-lg p-4">
@@ -1116,19 +1142,27 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
               {averageScore === null ? "" : `, averaging ${averageScore}`}. Want four more on
               this job description? They will skip anything you have already been asked.
             </p>
+            {genWall ? (
+              <div className="mt-6 text-left">
+                <QuotaWall block={genWall} action="generate four more questions" />
+              </div>
+            ) : (
+              jdText.trim() && (
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
+                  <button
+                    type="button"
+                    disabled={generatingMore}
+                    onClick={() => void handleGenerateMore()}
+                    className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
+                    style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
+                  >
+                    <Sparkles size={13} />
+                    {generatingMore ? "Writing four more…" : "Generate 4 more"}
+                  </button>
+                </div>
+              )
+            )}
             <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
-              {jdText.trim() && (
-                <button
-                  type="button"
-                  disabled={generatingMore}
-                  onClick={() => void handleGenerateMore()}
-                  className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
-                  style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.04em" }}
-                >
-                  <Sparkles size={13} />
-                  {generatingMore ? "Writing four more…" : "Generate 4 more"}
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => startPractice(0)}
@@ -1205,35 +1239,41 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                   placeholder="Type your answer here. Use STAR when relevant: Situation, Task, Action, Result..."
                   className="w-full h-48 bg-muted/40 border border-border rounded-lg p-4 text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none focus:border-primary/40 focus:bg-card leading-relaxed transition-colors"
                 />
-                <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <Mono className="label-sm text-muted-foreground">{wordCount} words</Mono>
-                  <button
-                    type="button"
-                    disabled={currentAnswer.trim().length < 10 || evaluating}
-                    onClick={() => {
-                      if (phase === "answering") setPhase("followup");
-                      else void submitForFeedback();
-                    }}
-                    className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-                      currentAnswer.trim().length >= 10 && !evaluating
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
-                        : "bg-muted text-muted-foreground cursor-not-allowed"
-                    }`}
-                    style={
-                      currentAnswer.trim().length >= 10 && !evaluating
-                        ? { boxShadow: "0 2px 12px rgba(79,110,158,0.25)" }
-                        : undefined
-                    }
-                  >
-                    <Send size={13} />
-                    {phase === "answering"
-                      ? "Submit answer"
-                      : evaluating
-                        ? "Evaluating…"
-                        : "Get feedback"}
-                  </button>
-                </div>
-                {evalError && <p className="text-sm text-destructive mt-3">{evalError}</p>}
+                {phase === "followup" && evalWall ? (
+                  <div className="mt-4">
+                    <QuotaWall block={evalWall} action="score this answer" />
+                  </div>
+                ) : (
+                  <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <Mono className="label-sm text-muted-foreground">{wordCount} words</Mono>
+                    <button
+                      type="button"
+                      disabled={currentAnswer.trim().length < 10 || evaluating}
+                      onClick={() => {
+                        if (phase === "answering") setPhase("followup");
+                        else void submitForFeedback();
+                      }}
+                      className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+                        currentAnswer.trim().length >= 10 && !evaluating
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
+                          : "bg-muted text-muted-foreground cursor-not-allowed"
+                      }`}
+                      style={
+                        currentAnswer.trim().length >= 10 && !evaluating
+                          ? { boxShadow: "0 2px 12px rgba(79,110,158,0.25)" }
+                          : undefined
+                      }
+                    >
+                      <Send size={13} />
+                      {phase === "answering"
+                        ? "Submit answer"
+                        : evaluating
+                          ? "Evaluating…"
+                          : "Get feedback"}
+                    </button>
+                  </div>
+                )}
+                {evalError && !evalWall && <p className="text-sm text-destructive mt-3">{evalError}</p>}
               </div>
             )}
 

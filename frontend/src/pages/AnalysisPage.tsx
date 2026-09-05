@@ -15,7 +15,7 @@ import {
   type AnalysisSummary,
 } from "../lib/analysis";
 import { getAccount, type AccountSnapshot } from "../lib/account";
-import { quotaBlockFrom, type QuotaBlock } from "../lib/billing";
+import { quotaBlockFrom, quotaBlockFromAccount, type QuotaBlock } from "../lib/billing";
 import { titleCaseRole } from "../lib/text";
 import type { AnalysisResult, Page } from "../types";
 
@@ -275,16 +275,14 @@ export function AnalysisPage({
   const canAnalyze = missing.length === 0;
 
   const usage = account?.usage;
-  const paidPeriod = account?.planId === "beta_monthly" || account?.planId === "beta_quarterly";
-  const period = paidPeriod ? "this billing period" : "this month";
+  // Every cap is a month, including the quarterly plan, whose month runs from its billing
+  // date rather than the first of the calendar month.
+  const period = "this month";
 
   // Show the wall before the click when the count already says there is nothing left, so a
   // refused run is not the way someone finds out. `blocked` is the same wall after a 402,
   // which still guards the race where the count was read a moment too early.
-  const outOfRuns: QuotaBlock | null =
-    account && account.planId !== "staff" && usage?.analysesLimit != null && usage.analysesLeft === 0
-      ? { planId: account.planId, used: usage.analysesUsed, limit: usage.analysesLimit }
-      : null;
+  const outOfRuns = quotaBlockFromAccount(account, "analysis");
   const wall = blocked ?? outOfRuns;
 
   const reset = () => {
@@ -339,7 +337,7 @@ export function AnalysisPage({
             <RotateCcw size={12} /> NEW ANALYSIS
           </button>
         </div>
-        <AnalysisResultsView data={result} setPage={setPage} />
+        <AnalysisResultsView data={result} setPage={setPage} account={account} />
       </PageShell>
     );
   }

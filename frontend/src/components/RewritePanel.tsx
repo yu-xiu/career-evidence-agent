@@ -12,9 +12,12 @@ import {
   splitLine,
 } from "../lib/resumeBuild";
 import { layoutResume, resumeToHtml, resumeToPlain } from "../lib/resumeTemplate";
+import type { AccountSnapshot } from "../lib/account";
+import { quotaBlockFrom, quotaBlockFromAccount, type QuotaBlock } from "../lib/billing";
 import { asFillRequest } from "../lib/text";
 import type { BulletRewrite, RewriteDraft } from "../types";
 import { Display, Mono } from "./Typography";
+import { QuotaWall } from "./QuotaWall";
 
 const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
 
@@ -53,6 +56,7 @@ export function RewritePanel({
   onDraft,
   showcase = false,
   onOpenGaps,
+  account,
 }: {
   analysisId: string;
   role: string;
@@ -64,11 +68,19 @@ export function RewritePanel({
   showcase?: boolean;
   /** Opens Skill Gaps. Edits only retouch lines already on this resume. */
   onOpenGaps?: () => void;
+  account?: AccountSnapshot | null;
 }) {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<QuotaBlock | null>(null);
+  const wall = blocked ?? quotaBlockFromAccount(account, "rewrite");
   const [resumeText, setResumeText] = useState<string | null>(showcase ? SAMPLE_RESUME : null);
   const [resumeError, setResumeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBlocked(null);
+    setError(null);
+  }, [analysisId]);
 
   useEffect(() => {
     if (showcase) {
@@ -96,10 +108,13 @@ export function RewritePanel({
   function run(force = false) {
     setWorking(true);
     setError(null);
+    setBlocked(null);
     void requestRewrites(analysisId, force)
       .then((items) => onRewrites(items))
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "The rewrite did not finish.");
+        const refused = quotaBlockFrom(err);
+        if (refused) setBlocked(refused);
+        else setError(err instanceof Error ? err.message : "The rewrite did not finish.");
       })
       .finally(() => setWorking(false));
   }
@@ -211,7 +226,7 @@ export function RewritePanel({
             this job. They do not add work you have not written down. The left page is this version of
             the document, not a final resume. Skill Gaps and the Evidence Agent come next: add
             experience or a project, then analyze this job again. Looking at the page is free.
-            Suggestions cost 1 rewrite from your plan, and only start when you ask.
+            Suggestions cost one rewrite from your plan, and only start when you ask.
           </p>
         </>
       )}
@@ -260,6 +275,8 @@ export function RewritePanel({
                 This usually takes a few seconds
               </Mono>
             </div>
+          ) : rewrites === null && wall && !showcase ? (
+            <QuotaWall block={wall} action="suggest rewrites" dense />
           ) : rewrites === null ? (
             <div
               className="bg-card rounded-xl border border-border p-6 text-center"
@@ -274,7 +291,7 @@ export function RewritePanel({
               <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
                 {error
                   ? error
-                  : "Looking at the resume on the left is free. Asking for suggestions uses 1 rewrite from your plan. Only lines already on this resume are rewritten."}
+                  : "Looking at the resume on the left is free. Asking for suggestions uses one rewrite from your plan. Only lines already on this resume are rewritten."}
               </p>
               {showcase ? (
                 <p className="text-xs text-muted-foreground">Sample suggestions are already loaded.</p>

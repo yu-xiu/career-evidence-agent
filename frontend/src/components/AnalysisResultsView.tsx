@@ -7,6 +7,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { scanWorkspace } from "../lib/analysis";
+import type { AccountSnapshot } from "../lib/account";
+import { quotaBlockFrom, quotaBlockFromAccount, type QuotaBlock } from "../lib/billing";
 import { titleCaseRole } from "../lib/text";
 import { AGENT_SUGGESTIONS, SAMPLE_REWRITES, STRENGTH_CONFIG } from "../data/sample";
 import type {
@@ -22,6 +24,7 @@ import type {
 import { RewritePanel } from "./RewritePanel";
 import { DemoChrome } from "./DemoChrome";
 import { EvidenceRowItem } from "./EvidenceRowItem";
+import { QuotaWall } from "./QuotaWall";
 import { Display, Mono } from "./Typography";
 
 /**
@@ -58,9 +61,15 @@ type AnalysisResultsViewProps = {
   setPage?: (p: Page) => void;
   /** Compact showcase mode for the landing page */
   showcase?: boolean;
+  account?: AccountSnapshot | null;
 };
 
-export function AnalysisResultsView({ data, setPage, showcase = false }: AnalysisResultsViewProps) {
+export function AnalysisResultsView({
+  data,
+  setPage,
+  showcase = false,
+  account,
+}: AnalysisResultsViewProps) {
   const [tab, setTab] = useState<AnalysisTab>("match");
   const [mounted, setMounted] = useState(false);
   const tabStripRef = useRef<HTMLDivElement>(null);
@@ -347,6 +356,7 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
           onDraft={setDraft}
           showcase={showcase}
           onOpenGaps={() => setTab("gaps")}
+          account={account}
         />
       )}
 
@@ -358,6 +368,7 @@ export function AnalysisResultsView({ data, setPage, showcase = false }: Analysi
           onSuggestions={setSuggestions}
           setPage={showcase ? undefined : setPage}
           compact={showcase}
+          account={account}
         />
       )}
       {showcase && tab !== "rewrite" && (
@@ -397,6 +408,7 @@ function EvidenceAgentPanel({
   onSuggestions,
   setPage,
   compact = false,
+  account,
 }: {
   analysisId: string;
   openCount: number;
@@ -404,17 +416,28 @@ function EvidenceAgentPanel({
   onSuggestions: (next: GapSuggestion[] | null) => void;
   setPage?: (p: Page) => void;
   compact?: boolean;
+  account?: AccountSnapshot | null;
 }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<QuotaBlock | null>(null);
+  const wall = blocked ?? quotaBlockFromAccount(account, "workspace_scan");
+
+  useEffect(() => {
+    setBlocked(null);
+    setError(null);
+  }, [analysisId]);
 
   async function run() {
     setScanning(true);
     setError(null);
+    setBlocked(null);
     try {
       onSuggestions(await scanWorkspace(analysisId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The scan did not finish.");
+      const refused = quotaBlockFrom(err);
+      if (refused) setBlocked(refused);
+      else setError(err instanceof Error ? err.message : "The scan did not finish.");
     } finally {
       setScanning(false);
     }
@@ -446,7 +469,9 @@ function EvidenceAgentPanel({
         </>
       )}
 
-      {suggestions === null ? (
+      {suggestions === null && wall && !compact ? (
+        <QuotaWall block={wall} action="scan Experience" dense />
+      ) : suggestions === null ? (
         <div
           className="bg-card rounded-xl border border-border p-6 sm:p-8 text-center"
           style={{ boxShadow: CARD_SHADOW }}

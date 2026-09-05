@@ -4,7 +4,7 @@ import { PageShell } from "../components/PageShell";
 import { Display, Mono } from "../components/Typography";
 import { deleteAccount, formatMemberSince, getAccount, type AccountSnapshot } from "../lib/account";
 import { ApiError } from "../lib/api";
-import { openBillingPortal, PLANS } from "../lib/billing";
+import { onDemandSummary, openBillingPortal, PLANS } from "../lib/billing";
 import type { AuthUser } from "../lib/auth";
 
 const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
@@ -38,9 +38,12 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
   const staff = planId === "staff";
   const catalog = staff ? null : PLANS[planId];
   const used = account?.usage.analysesUsed ?? 0;
-  const limit = account ? account.usage.analysesLimit : (catalog?.analysesPerMonth ?? null);
+  const limit = account ? account.usage.analysesLimit : (catalog?.limits.analysis ?? null);
   const pct = limit && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   const memberSince = formatMemberSince(account?.createdAt ?? null);
+  // Staff has no catalog row and no caps, so it reads the same as a plan with everything
+  // included, which is what it is.
+  const onDemandLine = catalog ? onDemandSummary(catalog) : onDemandSummary(PLANS.beta_monthly);
 
   async function manageSubscription() {
     setPortalBusy(true);
@@ -95,10 +98,10 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
             {staff
               ? "Maintenance and testing account. Nothing is billed."
               : planId === "free"
-                ? "2 analyses each month. Reopen saved runs free."
-                : planId === "beta_quarterly"
-                  ? "20 analyses each month, billed quarterly."
-                  : "20 analyses each month, billed monthly."}
+                ? `${catalog?.limits.analysis ?? 2} analyses each month. Reopen saved runs free.`
+                : `${catalog?.limits.analysis ?? 0} analyses each month, billed ${
+                    planId === "beta_quarterly" ? "quarterly" : "monthly"
+                  }.`}
           </p>
 
           <Mono className="label-xs text-muted-foreground tracking-widest block mb-2">THIS MONTH</Mono>
@@ -119,11 +122,7 @@ export function AccountPage({ user, onSeePlans, onDeleted }: AccountPageProps) {
               </div>
             </>
           )}
-          <p className="text-sm text-muted-foreground mb-6">
-            {staff || catalog?.includedOnDemand
-              ? "Resume rewrites, Evidence Agent, interview sets, and answer scoring are included."
-              : "Free includes 1 rewrite, 1 Evidence Agent scan, 1 interview set, and 3 answer scores."}
-          </p>
+          <p className="text-sm text-muted-foreground mb-6">{onDemandLine}</p>
 
           <div className="flex flex-wrap gap-2">
             {!staff && (

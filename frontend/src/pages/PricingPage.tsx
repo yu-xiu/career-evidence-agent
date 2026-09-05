@@ -1,34 +1,38 @@
 import { Check } from "lucide-react";
 import { PageShell } from "../components/PageShell";
 import { Display, Mono } from "../components/Typography";
-import { dollars, PLANS, type PaidPlanId } from "../lib/billing";
+import { actionName, dollars, ON_DEMAND_KINDS, PLANS, type PaidPlanId } from "../lib/billing";
 import type { PlanId } from "../types";
 
 const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
 const INDIGO = "#4361ee";
 
-/** Same rows on every card so Free vs Pro lines up for a quick scan. */
-const FREE_ITEMS = [
-  "2 analyses / month",
-  "Reopen saved runs free",
-  "Unlimited Experience",
-  "Unlimited Applied",
-  "1 resume rewrite",
-  "1 Evidence Agent scan",
-  "1 interview set",
-  "3 answer scores",
-];
+/**
+ * Read off the catalog rather than typed out here. These numbers are what the API refuses
+ * on, and a hand written "1 resume rewrite" next to a cap of 2 is a promise that drifts
+ * the moment either side changes.
+ */
+function itemsFor(planId: PlanId): string[] {
+  const { limits } = PLANS[planId];
+  const rows = [
+    `${limits.analysis} analyses / month`,
+    "Reopen saved runs free",
+    "Unlimited Experience",
+    "Unlimited Applied",
+  ];
+  for (const kind of ON_DEMAND_KINDS) {
+    const cap = limits[kind];
+    const label = actionName(kind, cap ?? 0);
+    // A count leads the capped row, so the label starts the sentence only when included.
+    rows.push(cap === null ? `${label[0].toUpperCase()}${label.slice(1)} included` : `${cap} ${label}`);
+  }
+  return rows;
+}
 
-const PRO_ITEMS = [
-  "20 analyses / month",
-  "Reopen saved runs free",
-  "Unlimited Experience",
-  "Unlimited Applied",
-  "Resume rewrites included",
-  "Evidence Agent included",
-  "Interview sets included",
-  "Answer scoring included",
-];
+/** Same rows on every card so Free vs Pro lines up for a quick scan. */
+const FREE_ITEMS = itemsFor("free");
+const MONTHLY_ITEMS = itemsFor("beta_monthly");
+const QUARTERLY_ITEMS = itemsFor("beta_quarterly");
 
 type CardProps = {
   eyebrow: string;
@@ -162,7 +166,7 @@ export function PricingPage({ signedIn, busyPlan, error, onSelectPlan }: Pricing
           price={dollars(monthly.amountCents)}
           period="/ month"
           aside={`List ${dollars(monthly.listAmountCents ?? 0)}`}
-          items={PRO_ITEMS}
+          items={MONTHLY_ITEMS}
           cta="Subscribe monthly"
           badge="MOST FLEXIBLE"
           featured
@@ -175,7 +179,7 @@ export function PricingPage({ signedIn, busyPlan, error, onSelectPlan }: Pricing
           price={dollars(quarterly.amountCents)}
           period="/ quarter"
           aside="About $13 / month"
-          items={PRO_ITEMS}
+          items={QUARTERLY_ITEMS}
           cta="Subscribe quarterly"
           badge="BEST VALUE"
           busy={busyPlan === "beta_quarterly"}
