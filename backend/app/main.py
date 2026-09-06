@@ -7,11 +7,24 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from .config import get_settings
 from .routers import account, analyses, applications, billing, feedback, interview, memory
+from .services import entitlements
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
 
 settings = get_settings()
+entitlements.warn_if_scaled_out()
+
+# Both directions get a line, because both are a way to be wrong quietly. Caps off means
+# every plan is unlimited. Caps on with no Stripe key means a capped account is shown an
+# upgrade it cannot buy, which at least fails where somebody can see it.
+if not settings.enforce_quotas:
+    log.warning("ENFORCE_QUOTAS is off: every plan is unlimited and no cap will refuse anyone")
+elif not settings.stripe_secret_key:
+    log.warning(
+        "quotas are enforced with no STRIPE_SECRET_KEY: a capped account cannot buy a bigger "
+        "cap, and POST /billing/checkout returns 503"
+    )
 
 app = FastAPI(title="DaResume API", version="0.1.0")
 

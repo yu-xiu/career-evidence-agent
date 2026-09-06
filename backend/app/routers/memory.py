@@ -100,16 +100,17 @@ async def read_screenshots(
     Nothing is written here. The drafts come back for the person to correct and save, so
     a cropped screenshot or a misread number never becomes a claim on their record.
     """
-    entitlements.require(db, user.id, "screenshot_read")
-    try:
-        drafts = await screenshot.read(files)
-    except TimeoutError:
-        raise HTTPException(
-            status.HTTP_504_GATEWAY_TIMEOUT,
-            "Reading that took too long. Try one screenshot at a time.",
-        )
-    entitlements.record(user.id, "screenshot_read")
-    return drafts
+    async with entitlements.one_at_a_time(user.id, "screenshot_read"):
+        entitlements.require(db, user.id, "screenshot_read")
+        try:
+            drafts = await screenshot.read(files)
+        except TimeoutError:
+            raise HTTPException(
+                status.HTTP_504_GATEWAY_TIMEOUT,
+                "Reading that took too long. Try one screenshot at a time.",
+            )
+        entitlements.record(user.id, "screenshot_read")
+        return drafts
 
 
 # ------------------------------------------------------- duplicate review

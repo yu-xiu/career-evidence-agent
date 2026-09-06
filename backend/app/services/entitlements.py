@@ -12,8 +12,12 @@ cost real money by then. Events are insert only.
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 from calendar import monthrange
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal
@@ -21,8 +25,8 @@ from typing import Literal
 from fastapi import HTTPException, status
 from supabase import Client
 
+from ..config import get_settings
 from ..db import service_client
-from . import billing
 
 log = logging.getLogger(__name__)
 
@@ -210,11 +214,13 @@ def count(db: Client, user_id: str, kind: UsageKind, since: datetime) -> int:
 def enforced() -> bool:
     """Whether a cap bites at all.
 
-    Tied to the Stripe key rather than a flag of its own. Capping someone while there is no
-    way to buy a bigger cap is a broken product, not a paywall, so a deployment with no keys
-    counts usage and stops nobody.
+    A setting of its own, defaulting to on. This used to be `bool(stripe_secret_key)`, which
+    said the right thing (do not cap someone who has no way to buy a bigger cap) in a way
+    that failed open: one empty env var turned every plan into unlimited, usage kept counting,
+    nothing errored, and the bill was the only evidence. Turning caps off is now something a
+    deployment has to say out loud, and `main` logs a line either way at startup.
     """
-    return billing.is_live()
+    return get_settings().enforce_quotas
 
 
 @dataclass(frozen=True)
@@ -288,6 +294,74 @@ def require(db: Client, user_id: str, kind: UsageKind) -> None:
             "limit": limit,
         },
     )
+
+
+class _Gate:
+    """One person's lock for one kind, and a count of who still holds a reference to it."""
+
+    def __init__(self) -> None:
+        self.lock = asyncio.Lock()
+        self.holders = 0
+
+
+_gates: dict[tuple[str, str], _Gate] = {}
+
+
+@asynccontextmanager
+async def one_at_a_time(user_id: str, kind: UsageKind) -> AsyncIterator[None]:
+    """Hold one person's billable action of one kind, and refuse a second while it runs.
+
+    `require` counts rows that do not exist until an action has succeeded, so the window
+    between the check and the count going up is the whole action, not the moment around the
+    insert. Fifty requests that arrive together therefore all count zero and all run, which
+    makes the ceiling the caller's concurrency rather than the number on their plan.
+
+    Refusing rather than queueing is deliberate. A queue of fifty would each wait out the
+    runs ahead of it and park fifty connections on one instance to do it. The page starts one
+    of these at a time, so the only thing this turns away is a double submit or a script.
+
+    This is in process, which is only enough because the API runs as a single uvicorn worker
+    in a single instance (see `render.yaml`). `warn_if_scaled_out` is the tripwire for the day
+    that stops being true. The version that does not care how many processes there are is an
+    advisory lock in Postgres around the count and the insert together.
+    """
+    key = (user_id, kind)
+    gate = _gates.get(key)
+    if gate is None:
+        gate = _gates[key] = _Gate()
+    # Counted before the first await, so a second arrival is guaranteed to find this same
+    # entry, and whoever leaves last can drop it instead of the table growing per person.
+    gate.holders += 1
+    try:
+        if gate.lock.locked():
+            log.info("%s refused user=%s: one is already running", kind, user_id)
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                f"One {action_name(kind, 1)} is already running. Wait for it to finish.",
+            )
+        async with gate.lock:
+            yield
+    finally:
+        gate.holders -= 1
+        if gate.holders == 0:
+            _gates.pop(key, None)
+
+
+def warn_if_scaled_out() -> None:
+    """Say so at startup when the gate above cannot do its job.
+
+    `one_at_a_time` keeps its table in one process. Two workers each get their own, so a cap
+    goes back to being enforced once per worker. This catches the worker case only: nothing
+    in the environment tells us how many instances Render is running, so that part is a note
+    on `startCommand` in `render.yaml`.
+    """
+    workers = (os.environ.get("WEB_CONCURRENCY") or "").strip()
+    if workers and workers != "1":
+        log.warning(
+            "WEB_CONCURRENCY=%s: quota gating is per process, so concurrent requests can pass "
+            "a cap once more than one worker is serving them",
+            workers,
+        )
 
 
 def record(user_id: str, kind: UsageKind, analysis_id: str | None = None) -> None:

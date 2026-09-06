@@ -31,50 +31,54 @@ async def create_analysis(
     db: Client = Depends(user_client),
     user: CurrentUser = Depends(get_current_user),
 ) -> AnalysisResult:
-    # Before the row and before the agent: a run the plan does not cover must not appear in
-    # history, and must not spend a model call on its way to being refused.
-    entitlements.require(db, user.id, "analysis")
+    # The gate spans the check and the count going up, because the count only moves once the
+    # run has finished. Without it, requests fired together all read the same count and all
+    # pass, and the ceiling becomes how many the caller can send at once.
+    async with entitlements.one_at_a_time(user.id, "analysis"):
+        # Before the row and before the agent: a run the plan does not cover must not appear in
+        # history, and must not spend a model call on its way to being refused.
+        entitlements.require(db, user.id, "analysis")
 
-    created = (
-        db.table("analyses")
-        .insert(
-            {
-                "user_id": user.id,
-                # Written up front, so a run that dies still says which job it was for.
-                "role": payload.jobTitle.strip(),
-                "jd_text": payload.jdText,
-                "resume_text": payload.resumeText,
-                "resume_label": payload.resumeLabel,
-                "status": "running",
-            }
-        )
-        .execute()
-    )
-    analysis_id = created.data[0]["id"]
-
-    agent = AnalysisAgent(db, user.id)
-    with usage.session() as calls:
-        try:
-            state = await agent.run(
-                payload.jdText,
-                payload.resumeText,
-                payload.jobTitle.strip(),
-                privacy_mode=payload.privacyMode,
+        created = (
+            db.table("analyses")
+            .insert(
+                {
+                    "user_id": user.id,
+                    # Written up front, so a run that dies still says which job it was for.
+                    "role": payload.jobTitle.strip(),
+                    "jd_text": payload.jdText,
+                    "resume_text": payload.resumeText,
+                    "resume_label": payload.resumeLabel,
+                    "status": "running",
+                }
             )
-        except Exception as exc:
-            log.exception("analysis %s failed", analysis_id)
-            db.table("analyses").update({"status": "error", "error": type(exc).__name__}).eq(
-                "id", analysis_id
-            ).execute()
-            raise HTTPException(
-                status.HTTP_502_BAD_GATEWAY, "The agent could not finish this analysis"
-            ) from exc
-        tokens = usage.summarize(calls)
+            .execute()
+        )
+        analysis_id = created.data[0]["id"]
 
-    log.info("analysis %s %s", analysis_id, usage.as_log_line(tokens))
-    store.persist_run(db, user.id, analysis_id, state, tokens)
-    entitlements.record(user.id, "analysis", analysis_id)
-    return store.load(db, analysis_id)
+        agent = AnalysisAgent(db, user.id)
+        with usage.session() as calls:
+            try:
+                state = await agent.run(
+                    payload.jdText,
+                    payload.resumeText,
+                    payload.jobTitle.strip(),
+                    privacy_mode=payload.privacyMode,
+                )
+            except Exception as exc:
+                log.exception("analysis %s failed", analysis_id)
+                db.table("analyses").update({"status": "error", "error": type(exc).__name__}).eq(
+                    "id", analysis_id
+                ).execute()
+                raise HTTPException(
+                    status.HTTP_502_BAD_GATEWAY, "The agent could not finish this analysis"
+                ) from exc
+            tokens = usage.summarize(calls)
+
+        log.info("analysis %s %s", analysis_id, usage.as_log_line(tokens))
+        store.persist_run(db, user.id, analysis_id, state, tokens)
+        entitlements.record(user.id, "analysis", analysis_id)
+        return store.load(db, analysis_id)
 
 
 @router.post("/{analysis_id}/workspace-scan", response_model=list[GapSuggestion])
@@ -117,31 +121,34 @@ async def workspace_scan(
     if not rows:
         return []
 
-    # After the stored result and after the row count, before the first model call. A scan
-    # already paid for keeps opening at zero left, and an analysis with nothing to scan is
-    # not worth refusing anyone over.
-    entitlements.require(db, user.id, "workspace_scan")
+    async with entitlements.one_at_a_time(user.id, "workspace_scan"):
+        # After the stored result and after the row count, before the first model call. A scan
+        # already paid for keeps opening at zero left, and an analysis with nothing to scan is
+        # not worth refusing anyone over.
+        entitlements.require(db, user.id, "workspace_scan")
 
-    status_of = {row["requirement"]: row["status"] for row in rows}
-    with usage.session() as calls:
-        scanned = await AnalysisAgent(db, user.id).scan_workspace(
-            [row["requirement"] for row in rows], found[0].get("resume_text") or ""
-        )
-        log.info("workspace scan %s %s", analysis_id, usage.as_log_line(usage.summarize(calls)))
+        status_of = {row["requirement"]: row["status"] for row in rows}
+        with usage.session() as calls:
+            scanned = await AnalysisAgent(db, user.id).scan_workspace(
+                [row["requirement"] for row in rows], found[0].get("resume_text") or ""
+            )
+            log.info(
+                "workspace scan %s %s", analysis_id, usage.as_log_line(usage.summarize(calls))
+            )
 
-    out = [
-        GapSuggestion(
-            requirement=requirement,
-            status=status_of[requirement],
-            closest=WorkspaceMatch(**result.closest.model_dump()) if result.closest else None,
-            assessment=result.assessment,
-            actions=result.actions[:3],
-        )
-        for requirement, result in scanned
-    ]
-    store.save_workspace_scan(db, analysis_id, out)
-    entitlements.record(user.id, "workspace_scan", analysis_id)
-    return out
+        out = [
+            GapSuggestion(
+                requirement=requirement,
+                status=status_of[requirement],
+                closest=WorkspaceMatch(**result.closest.model_dump()) if result.closest else None,
+                assessment=result.assessment,
+                actions=result.actions[:3],
+            )
+            for requirement, result in scanned
+        ]
+        store.save_workspace_scan(db, analysis_id, out)
+        entitlements.record(user.id, "workspace_scan", analysis_id)
+        return out
 
 
 @router.post("/{analysis_id}/rewrites", response_model=list[BulletRewrite])
@@ -187,53 +194,52 @@ async def rewrites(
     if not rows:
         return []
 
-    # Same order as the scan: stored rewrites still open for free at zero left, and an
-    # analysis with no half proven line to sharpen costs nobody a rewrite.
-    entitlements.require(db, user.id, "rewrite")
+    async with entitlements.one_at_a_time(user.id, "rewrite"):
+        # Same order as the scan: stored rewrites still open for free at zero left, and an
+        # analysis with no half proven line to sharpen costs nobody a rewrite.
+        entitlements.require(db, user.id, "rewrite")
 
-    resume = found[0].get("resume_text") or ""
-    with usage.session() as calls:
-        drafted = await AnalysisAgent(db, user.id).suggest_rewrites(
-            [
-                {
-                    "requirement": row["requirement"],
-                    "requirementLabel": row.get("requirement_label") or "",
-                    "resumeEvidence": row.get("resume_evidence"),
-                }
-                for row in rows
-            ],
-            resume,
-            found[0].get("jd_text") or "",
-        )
-        log.info("rewrites %s %s", analysis_id, usage.as_log_line(usage.summarize(calls)))
+        resume = found[0].get("resume_text") or ""
+        with usage.session() as calls:
+            drafted = await AnalysisAgent(db, user.id).suggest_rewrites(
+                [
+                    {
+                        "requirement": row["requirement"],
+                        "requirementLabel": row.get("requirement_label") or "",
+                        "resumeEvidence": row.get("resume_evidence"),
+                    }
+                    for row in rows
+                ],
+                resume,
+                found[0].get("jd_text") or "",
+            )
+            log.info("rewrites %s %s", analysis_id, usage.as_log_line(usage.summarize(calls)))
 
-    kept = rewrite_service.verify(drafted, resume)
-    if len(kept) != len(drafted):
-        # Worth a line in the log: a rising drop rate means the prompt has slipped, and the
-        # user never sees the difference because rejects are dropped silently.
-        log.info("rewrites %s kept %d of %d", analysis_id, len(kept), len(drafted))
+        kept = rewrite_service.verify(drafted, resume)
+        if len(kept) != len(drafted):
+            # Worth a line in the log: a rising drop rate means the prompt has slipped, and the
+            # user never sees the difference because rejects are dropped silently.
+            log.info("rewrites %s kept %d of %d", analysis_id, len(kept), len(drafted))
 
-    # The short label lives on the evidence row, not in the rewrite model output. Attach it
-    # here so the card can title itself without shouting the whole requirement sentence.
-    label_of = {
-        row["requirement"]: (row.get("requirement_label") or "").strip() for row in rows
-    }
+        # The short label lives on the evidence row, not in the rewrite model output. Attach it
+        # here so the card can title itself without shouting the whole requirement sentence.
+        label_of = {row["requirement"]: (row.get("requirement_label") or "").strip() for row in rows}
 
-    def with_label(item: BulletRewrite) -> BulletRewrite:
-        label = (item.requirementLabel or "").strip() or label_of.get(item.requirement, "")
-        if not label:
-            for req, lab in label_of.items():
-                if item.requirement in req or req in item.requirement:
-                    label = lab
-                    break
-        data = item.model_dump()
-        data["requirementLabel"] = label or item.requirement
-        return BulletRewrite(**data)
+        def with_label(item: BulletRewrite) -> BulletRewrite:
+            label = (item.requirementLabel or "").strip() or label_of.get(item.requirement, "")
+            if not label:
+                for req, lab in label_of.items():
+                    if item.requirement in req or req in item.requirement:
+                        label = lab
+                        break
+            data = item.model_dump()
+            data["requirementLabel"] = label or item.requirement
+            return BulletRewrite(**data)
 
-    labeled = [with_label(item) for item in kept]
-    store.save_rewrites(db, analysis_id, labeled)
-    entitlements.record(user.id, "rewrite", analysis_id)
-    return labeled
+        labeled = [with_label(item) for item in kept]
+        store.save_rewrites(db, analysis_id, labeled)
+        entitlements.record(user.id, "rewrite", analysis_id)
+        return labeled
 
 
 @router.post("/match", response_model=AnalysisSummary | None)

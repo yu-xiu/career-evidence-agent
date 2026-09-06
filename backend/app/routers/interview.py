@@ -99,32 +99,33 @@ async def generate(
     db: Client = Depends(user_client),
     user: CurrentUser = Depends(get_current_user),
 ) -> list[InterviewQuestion]:
-    # First, because the Experience search below is already an embedding call.
-    entitlements.require(db, user.id, "interview_set")
+    async with entitlements.one_at_a_time(user.id, "interview_set"):
+        # First, because the Experience search below is already an embedding call.
+        entitlements.require(db, user.id, "interview_set")
 
-    chunks = await memory_service.search(db, user.id, payload.jdText, limit=10)
-    memory_text = "\n".join(f"- {c['content']}" for c in chunks) or "Experience is empty."
+        chunks = await memory_service.search(db, user.id, payload.jdText, limit=10)
+        memory_text = "\n".join(f"- {c['content']}" for c in chunks) or "Experience is empty."
 
-    already = [q.strip() for q in payload.exclude if q.strip()]
-    avoid = ""
-    if already:
-        listed = "\n".join(f"- {q}" for q in already)
-        avoid = (
-            "\n\nThe candidate already has these questions in their bank. Do not ask any of"
-            " them again, and do not ask a reworded version of one. Go after themes in the"
-            " job description and Experience that these leave uncovered, or ask a harder"
-            f" follow-on that a first pass would not reach.\n{listed}"
+        already = [q.strip() for q in payload.exclude if q.strip()]
+        avoid = ""
+        if already:
+            listed = "\n".join(f"- {q}" for q in already)
+            avoid = (
+                "\n\nThe candidate already has these questions in their bank. Do not ask any of"
+                " them again, and do not ask a reworded version of one. Go after themes in the"
+                " job description and Experience that these leave uncovered, or ask a harder"
+                f" follow-on that a first pass would not reach.\n{listed}"
+            )
+
+        result = await structured(
+            prompts.INTERVIEW_GENERATE_SYSTEM,
+            f"Write exactly {payload.count} questions.\n\n"
+            f"JOB DESCRIPTION:\n{redact(payload.jdText)}\n\nEXPERIENCE:\n{memory_text}{avoid}",
+            _GeneratedList,
+            label="interview_generate",
         )
 
-    result = await structured(
-        prompts.INTERVIEW_GENERATE_SYSTEM,
-        f"Write exactly {payload.count} questions.\n\n"
-        f"JOB DESCRIPTION:\n{redact(payload.jdText)}\n\nEXPERIENCE:\n{memory_text}{avoid}",
-        _GeneratedList,
-        label="interview_generate",
-    )
-
-    entitlements.record(user.id, "interview_set")
+        entitlements.record(user.id, "interview_set")
 
     # The prompt asks for new questions. This is what enforces it, and it also catches the
     # model repeating itself inside one batch.
@@ -198,17 +199,20 @@ async def evaluate(
     `db` is here for the quota read alone. Nothing about a score is stored: the page owns
     the run and saves it through the session routes.
     """
-    entitlements.require(db, user.id, "interview_score")
+    async with entitlements.one_at_a_time(user.id, "interview_score"):
+        entitlements.require(db, user.id, "interview_score")
 
-    followup = f"\n\nFOLLOW-UP ANSWER:\n{payload.followupAnswer}" if payload.followupAnswer else ""
-    feedback = await structured(
-        prompts.INTERVIEW_EVALUATE_SYSTEM,
-        f"QUESTION:\n{payload.question}\n\nANSWER:\n{redact(payload.answer)}{followup}",
-        InterviewFeedback,
-        label="interview_evaluate",
-    )
-    entitlements.record(user.id, "interview_score")
-    return feedback
+        followup = (
+            f"\n\nFOLLOW-UP ANSWER:\n{payload.followupAnswer}" if payload.followupAnswer else ""
+        )
+        feedback = await structured(
+            prompts.INTERVIEW_EVALUATE_SYSTEM,
+            f"QUESTION:\n{payload.question}\n\nANSWER:\n{redact(payload.answer)}{followup}",
+            InterviewFeedback,
+            label="interview_evaluate",
+        )
+        entitlements.record(user.id, "interview_score")
+        return feedback
 
 
 # ------------------------------------------------------------------- sessions

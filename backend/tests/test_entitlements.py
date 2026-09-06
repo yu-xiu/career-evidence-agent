@@ -2,13 +2,20 @@
 
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
+from app.config import Settings, get_settings
 from app.services.entitlements import (
     ACTION_NAMES,
     METERED_KINDS,
     PLANS,
+    Plan,
+    Quota,
     _month_slice_start,
+    _month_start,
     _shift_months,
     action_name,
+    enforced,
 )
 
 
@@ -83,3 +90,59 @@ def test_a_fresh_period_is_its_own_window():
     now = datetime.now(timezone.utc)
     billed_from = now - timedelta(days=1)
     assert _month_slice_start(billed_from) == billed_from
+
+
+# ------------------------------------------------------- whether a cap bites at all
+
+
+def settings_with(monkeypatch, **env: str) -> None:
+    """Rebuild `Settings` from the environment. `get_settings` is cached, so clear it."""
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def fresh_settings():
+    yield
+    get_settings.cache_clear()
+
+
+def test_caps_bite_by_default():
+    """The default has to be the safe one. This used to depend on a Stripe key being set.
+
+    `_env_file=None` so the answer is the declared default rather than whatever the local
+    `.env` happens to say.
+    """
+    assert Settings(_env_file=None).enforce_quotas is True
+
+
+def test_an_empty_stripe_key_does_not_turn_caps_off(monkeypatch):
+    """The regression this exists for.
+
+    Enforcement was `bool(stripe_secret_key)`, so one empty env var made every plan unlimited
+    with no error and nothing in the log. Losing the key has to break buying, not capping.
+    """
+    settings_with(monkeypatch, STRIPE_SECRET_KEY="", ENFORCE_QUOTAS="true")
+    assert enforced() is True
+
+
+def test_caps_can_still_be_turned_off_on_purpose(monkeypatch):
+    """A deployment with no working Checkout should not wall anyone."""
+    settings_with(monkeypatch, ENFORCE_QUOTAS="false")
+    assert enforced() is False
+
+
+def test_nothing_is_left_to_refuse_when_caps_are_off(monkeypatch):
+    settings_with(monkeypatch, ENFORCE_QUOTAS="false")
+    plan = Plan(id="free", name="Free", limits={"analysis": 2}, period_start=_month_start())
+    quota = Quota(plan=plan, used=99, limit=2)
+    assert quota.left is None
+    assert quota.reached is False
+
+
+def test_a_cap_is_reached_when_caps_are_on(monkeypatch):
+    settings_with(monkeypatch, ENFORCE_QUOTAS="true")
+    plan = Plan(id="free", name="Free", limits={"analysis": 2}, period_start=_month_start())
+    assert Quota(plan=plan, used=2, limit=2).reached is True
+    assert Quota(plan=plan, used=1, limit=2).left == 1

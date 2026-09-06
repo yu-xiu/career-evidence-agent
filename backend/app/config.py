@@ -42,6 +42,16 @@ class Settings(BaseSettings):
 
     allowed_origins: str = "http://localhost:5173"
 
+    # Whether a plan's caps bite. On unless it is turned off on purpose, which is for a
+    # deployment with no way to buy a bigger cap: capping someone at 2 runs while Checkout is
+    # dead is a broken product, not a paywall.
+    #
+    # Deliberately not derived from `stripe_secret_key`, which is what it used to be. That
+    # read well and failed open: one empty env var turned every plan into unlimited, usage
+    # kept counting, nothing errored, and the only evidence was the model bill. A missing key
+    # now breaks Checkout, which is loud, instead of the caps, which was silent.
+    enforce_quotas: bool = True
+
     # Stripe Checkout. Empty means POST /billing/checkout returns 503.
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
