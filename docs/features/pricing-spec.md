@@ -58,9 +58,15 @@ It comes from `usage.analysesLeft` on `GET /account`, refreshed after every run.
 
 Clicking Subscribe writes the resume, title, job description, file name, and privacy toggle to `sessionStorage` under `daresume.analysisDraft`. Checkout leaves the app, so without that the person pays and comes back to an empty form. The analysis page restores the draft once on mount and deletes it. Set `STRIPE_SUCCESS_URL` to the `/analysis` path so they land back on the form they were filling.
 
-Enforcement follows `STRIPE_SECRET_KEY` rather than a bypass flag. A deployment with no keys never walls anyone, because capping someone at 2 runs while there is no way to pay just breaks the product. Staff has no cap. A lapsed paid plan reads as Free, so it is capped at 2.
+Enforcement is `ENFORCE_QUOTAS`, and it defaults to on. Turning it off is for a deployment with no working Checkout, because capping someone at 2 runs while there is no way to pay just breaks the product. Staff has no cap. A lapsed paid plan reads as Free, so it is capped at 2.
+
+It used to be derived from `STRIPE_SECRET_KEY`, which said the same thing in a way that failed open: one empty env var made every plan unlimited, usage kept counting, nothing errored, and the model bill was the only evidence. A missing key now breaks buying, which somebody notices, rather than capping, which nobody did. The API logs a warning at startup in both directions: caps off at all, or caps on with no Stripe key.
 
 Rewrite, workspace scan, interview set, answer score, and Experience screenshot read refuse the same way as analyses. Each answers 402 with `{ code, message, planId, kind, used, limit }` before the model call. A stored rewrite or scan still opens for free at zero left. Prep plan and topic sort record usage and have no cap, because the pricing page never named a number for them.
+
+All six also run one at a time per person. The count a cap is measured against only moves once an action has succeeded, so the window between the check and the count going up is the whole action: requests fired together would all read the same number and all pass, which makes the ceiling the caller's concurrency rather than the number on their plan. A second action of the same kind while one is running answers 429 rather than queueing, because a queue of fifty would park fifty connections on one instance to wait its turn. The page starts one at a time, so the only thing this turns away is a double submit or a script.
+
+That gate is in process, which is only enough while the API runs as a single uvicorn worker in a single instance. `render.yaml` says so next to `startCommand`. Adding workers or a second instance needs the gate moved to a Postgres advisory lock around the count and the insert first, or the cap goes back to being enforced once per process.
 
 The screenshot importer reads `GET /account` when it opens, so a plan already at zero shows the wall before anyone picks four images. The 402 still guards the race.
 

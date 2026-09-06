@@ -5,11 +5,22 @@ services:
     rootDir: backend
     plan: starter # free instances sleep and would cold-start a customer's first request
     buildCommand: pip install -r requirements.txt
+    # One worker, one instance, on purpose. entitlements.one_at_a_time keeps its table in
+    # process, so it is what stops concurrent requests from all passing the same quota check.
+    # Adding --workers, setting WEB_CONCURRENCY, or scaling to a second instance gives each
+    # process its own table and the cap goes back to being enforced once per process. Move
+    # that gate to a Postgres advisory lock before doing any of the three.
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"
+      # Set here rather than left to the default, so the value that decides whether anyone is
+      # capped is visible in the dashboard next to the keys. Off is for a deployment with no
+      # working Checkout. It is not tied to STRIPE_SECRET_KEY on purpose: a key that goes
+      # missing has to break buying, not quietly make every plan unlimited.
+      - key: ENFORCE_QUOTAS
+        value: "true"
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY

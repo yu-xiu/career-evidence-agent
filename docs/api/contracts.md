@@ -30,7 +30,7 @@ OAuth sign-in without a profile returns 403. An empty Auth user with no data may
 
 `GET /account` reads the plan from `subscriptions` and counts `usage_events`. No row means Free, metered over the calendar month. A paid plan is metered over the Stripe period.
 
-`usage` is `{ analysesUsed, analysesLimit, analysesLeft, periodStart, actions }`. `actions` is keyed by kind (`analysis`, `rewrite`, `workspace_scan`, `interview_set`, `interview_score`), each `{ used, limit, left }`. `limit` is null on staff and on a kind the plan does not cap. `left` is null whenever nothing is stopping the next one, which covers staff and any deployment with no `STRIPE_SECRET_KEY`. Zero means the next matching POST will be refused, and the page that would have sent it reads exactly that to show the upgrade card instead of the button.
+`usage` is `{ analysesUsed, analysesLimit, analysesLeft, periodStart, actions }`. `actions` is keyed by kind (`analysis`, `rewrite`, `workspace_scan`, `interview_set`, `interview_score`), each `{ used, limit, left }`. `limit` is null on staff and on a kind the plan does not cap. `left` is null whenever nothing is stopping the next one, which covers staff and any deployment that sets `ENFORCE_QUOTAS` to false. Zero means the next matching POST will be refused, and the page that would have sent it reads exactly that to show the upgrade card instead of the button.
 
 ## Analyses
 
@@ -54,9 +54,11 @@ jobTitle, jdText, resumeText, resumeLabel?, privacyMode?
 
 `privacyMode` defaults to true. On a scored run, email, phone, and street address are stripped before extract, evaluate, and ingest.
 
-`POST /analyses` returns **402** when the plan's analyses for this period are used up. The body is `{ detail: { code: "analysis_quota_reached", message, planId, kind, used, limit } }`, and the check runs before the row and before the agent, so nothing is written or billed. It is skipped while `STRIPE_SECRET_KEY` is empty. `POST /analyses/match` is a free lookup and never returns 402.
+`POST /analyses` returns **402** when the plan's analyses for this period are used up. The body is `{ detail: { code: "analysis_quota_reached", message, planId, kind, used, limit } }`, and the check runs before the row and before the agent, so nothing is written or billed. It is skipped only when `ENFORCE_QUOTAS` is false, which defaults to on. `POST /analyses/match` is a free lookup and never returns 402.
 
 `POST /analyses/{id}/rewrites` and `POST /analyses/{id}/workspace-scan` return the same 402 shape with `kind` set to `rewrite` or `workspace_scan`. The check runs after a stored result is returned, so reopening work already paid for stays free at zero left.
+
+Every billable route also answers **429** with a plain `detail` sentence when the same person already has one of that kind running. A cap is measured against actions that have finished, so without this a burst would all pass the same check at once. One at a time per person and per kind; different kinds and different people do not block each other.
 
 A rewrite is only for `partial` evidence. A match needs no edit. A gap has no source line, so a rewrite would be invented.
 

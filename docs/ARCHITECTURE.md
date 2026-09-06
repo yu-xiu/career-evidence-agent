@@ -203,7 +203,9 @@ Account shows analyses used against the plan cap. Every cap is per month. Free a
 
 Rewrites, workspace scan, interview generate, interview evaluate, and the Experience screenshot read refuse the same way. A stored rewrite or scan still opens at zero left. Topic sort and prep plan record usage and have no cap.
 
-`entitlements.Quota.left` is the single verdict. It is null when nothing is counting, which covers staff and any deployment with an empty `STRIPE_SECRET_KEY`, because a cap with no way to pay is a broken product. `reached` is `left == 0`. `GET /account` publishes the same numbers as `usage.actions`, so the count a page shows and the refusal the route hands back can never disagree.
+`entitlements.one_at_a_time` wraps each of those six from the check through the recording. Usage is counted from actions that have already succeeded, so the gap between the check and the count rising is the whole action, and a burst sent together would otherwise all read the same number and all run. A second action of the same kind for the same person answers 429 instead of queueing. The gate lives in one process, which holds only while `render.yaml` runs a single uvicorn worker in a single instance; `warn_if_scaled_out` logs a warning if `WEB_CONCURRENCY` says otherwise.
+
+`entitlements.Quota.left` is the single verdict. It is null when nothing is counting, which covers staff and any deployment that sets `ENFORCE_QUOTAS` to false, because a cap with no way to pay is a broken product. That setting defaults to on and is no longer derived from `STRIPE_SECRET_KEY`, which used to mean an empty key silently made every plan unlimited. `reached` is `left == 0`. `GET /account` publishes the same numbers as `usage.actions`, so the count a page shows and the refusal the route hands back can never disagree.
 
 ## Database design
 

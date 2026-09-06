@@ -203,6 +203,7 @@ Map Stripe statuses into the three you store. Anything not clearly paid and not 
 Settings names to copy as a template (values stay empty in git):
 
 ```
+ENFORCE_QUOTAS=true
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICE_<PAID_PLAN_A>=
@@ -261,7 +262,11 @@ Handle at least:
 
 Do not cap unpaid users while Checkout is down. A 2-run wall with no way to pay is a broken product.
 
-When keys are live and webhooks write plans, enforce on the billable POSTs. Use the same `plan_id` and event count Account already shows. Switch enforcement on “secret key is set”, not a second feature flag.
+When keys are live and webhooks write plans, enforce on the billable POSTs. Use the same `plan_id` and event count Account already shows.
+
+Give enforcement a setting of its own, defaulting to on, and turn it off deliberately for the phase where Checkout does not work yet. The tempting shortcut is to derive it from “secret key is set”, which needs no new setting and reads well. Do not: it fails open. One empty or renamed env var makes every plan unlimited, usage keeps counting, nothing errors, and the model bill is the only evidence. A missing key should break buying, which somebody notices, not capping, which nobody does. Log a line at startup in both directions.
+
+Enforcing is also not the same as being safe from a burst. If the usage row is written after the action succeeds, then the window between the check and the count rising is the whole action, and requests sent together all pass the same check. The ceiling becomes the caller's concurrency rather than the number on the plan. Either hold one action per person and kind at a time, or claim the unit before the work under a database lock and release it if the work fails.
 
 Paid period: Stripe timestamps. Free: calendar month (UTC is fine if you pick one and stick to it).
 
