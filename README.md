@@ -3,7 +3,8 @@
 Map job requirements to evidence you can actually prove, then close the gaps.
 
 This README is the map of the full stack: every service the product uses, what it owns,
-and how the pieces connect. Deeper design lives in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+and how the pieces connect. The current service list lives in [`docs/services.md`](docs/services.md).
+Deeper design lives in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 API shapes live in [`docs/api/contracts.md`](docs/api/contracts.md).
 
 ## Repo layout
@@ -14,14 +15,14 @@ API shapes live in [`docs/api/contracts.md`](docs/api/contracts.md).
 | `backend/` | FastAPI API, LangGraph scoring graph, Stripe and Resend integrations. |
 | `backend/tests/` | Pytest for scoring, rewrite checks, fingerprints, dedup, and LLM fallback. No OpenAI, no database. |
 | `backend/migrations/` | Source of truth for Postgres. Run in order in the Supabase SQL editor. |
-| `docs/` | API contracts, schema, feature notes. |
+| `docs/` | API contracts, schema, feature notes, and the service inventory (`docs/services.md`). |
 | `ARCHITECTURE.md` | Current system picture, scoring rules, UI conventions, hard constraints. |
 | `render.yaml` | Render Blueprint for the API service. |
 | `frontend/vercel.json` | SPA rewrites so History API paths work on refresh. |
 
 ## Services and building blocks
 
-Everything below is a real dependency of the live product. Nothing else sits in the path.
+The inventory to keep current is [`docs/services.md`](docs/services.md). Everything below is a real dependency of the live product. Nothing else sits in the path.
 
 ### Hosting and runtime
 
@@ -137,7 +138,10 @@ Create `backend/.env` (out of git). Minimum for local:
 Optional until you need them: Stripe keys and price ids, `RESEND_API_KEY`,
 `FEEDBACK_TO_EMAIL`, `FEEDBACK_FROM_EMAIL`. Names match `backend/.env.example` and `render.yaml`.
 
+Start from `backend/` with the project venv. Conda `(base)` or a system Python will miss `supabase` and the rest of `requirements.txt`.
+
 ```bash
+source .venv/bin/activate
 uvicorn app.main:app --reload --port 8000
 ```
 

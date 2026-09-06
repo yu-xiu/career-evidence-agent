@@ -2,7 +2,7 @@
 
 DaResume maps a job description to proof on a resume, then helps close the gaps. The score answers one question: how does this resume read against this job? Experience, interview prep, and resume edits sit around that answer. They never change it.
 
-This file is the current picture. Longer history lives in `Architecture/`. API paths are in `docs/api/contracts.md`. Tables are in `docs/database/schema.md`.
+This file is the current picture. Longer history lives in `Architecture/`. API paths are in `docs/api/contracts.md`. Tables are in `docs/database/schema.md`. Hosted services are in `docs/services.md`.
 
 Read these first if you are changing code: tech stack, system design, database design, UI conventions, and constraints you must not break.
 
