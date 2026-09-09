@@ -28,7 +28,7 @@ export function createApplication(input: {
     company: input.company.trim(),
     title: input.title.trim(),
     status: input.status,
-    appliedDate: input.appliedDate || new Date().toISOString().slice(0, 10),
+    appliedDate: input.appliedDate || todayKey(),
     link: input.link?.trim() ?? "",
     rounds: [],
   });
@@ -57,8 +57,38 @@ export function createRound(roundNumber: number) {
     withWhom: "",
     questionsAsked: "",
     reflection: "",
-    date: new Date().toISOString().slice(0, 10),
+    date: todayKey(),
   };
+}
+
+/**
+ * A YYYY-MM-DD key built from local calendar parts.
+ *
+ * `Date.toISOString` is the wrong tool for a day: it is the UTC instant, so west of UTC it
+ * names tomorrow for the whole evening. A date picker, the calendar, and the person reading
+ * the card all mean the day it is where they are.
+ */
+export function dayKey(year: number, monthIndex: number, day: number): string {
+  return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Today where the person is, as YYYY-MM-DD. Every date field defaults to this. */
+export function todayKey(): string {
+  const now = new Date();
+  return dayKey(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/** Applications keyed by the day they were sent. Rows with no date are left out. */
+export function groupByAppliedDate(apps: JobApplication[]): Map<string, JobApplication[]> {
+  const byDay = new Map<string, JobApplication[]>();
+  for (const app of apps) {
+    const day = app.appliedDate?.slice(0, 10);
+    if (!day) continue;
+    const sameDay = byDay.get(day);
+    if (sameDay) sameDay.push(app);
+    else byDay.set(day, [app]);
+  }
+  return byDay;
 }
 
 /** Collect questions across rounds for prep planning. */

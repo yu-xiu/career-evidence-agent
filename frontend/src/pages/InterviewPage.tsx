@@ -32,6 +32,7 @@ import {
   formatSessionDate,
   generateInterviewQuestions,
   getSampleJd,
+  groupSessionsByCompany,
   groupSessionsByTopic,
   listInterviewSessions,
   loadInterviewSession,
@@ -40,6 +41,7 @@ import {
   saveInterviewSession,
   topicsOf,
   UNSORTED_TOPIC as UNSORTED,
+  type SavedRun,
   type SessionDraft,
 } from "../lib/interview";
 import { loadApplications } from "../lib/applied";
@@ -72,18 +74,21 @@ type SessionBody = Omit<SessionDraft, "label" | "applicationId">;
 export function InterviewPage({ applicationId }: { applicationId?: string }) {
   const [memory, setMemory] = useState<MemoryEntry[]>([]);
   const [sessions, setSessions] = useState<InterviewSessionSummary[]>([]);
-  const [application, setApplication] = useState<JobApplication | null>(null);
+  // Loaded whether or not this visit is pinned to a job: Saved practice files runs into a
+  // folder per company, and the run only carries the id.
+  const [applications, setApplications] = useState<JobApplication[]>([]);
+  const application = applicationId
+    ? (applications.find((a) => a.id === applicationId) ?? null)
+    : null;
 
   // Leaving this page unmounts it, so the run has to come back from the server rather
   // than from React state. Reopen the newest one on the way in. Arriving from Applied
   // narrows that to the newest run for that job.
   useEffect(() => {
     void listMemory().then(setMemory).catch(() => setMemory([]));
-    if (applicationId) {
-      void loadApplications()
-        .then((apps) => setApplication(apps.find((a) => a.id === applicationId) ?? null))
-        .catch(() => setApplication(null));
-    }
+    void loadApplications()
+      .then(setApplications)
+      .catch(() => setApplications([]));
     void (async () => {
       try {
         const saved = await listInterviewSessions(applicationId);
@@ -139,6 +144,10 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   /** Topic labels the person opened in Saved practice. The rest stay folded. */
   const [openSavedTopics, setOpenSavedTopics] = useState<string[]>([]);
+  /** Company folders they opened, keyed by application id. */
+  const [openSavedCompanies, setOpenSavedCompanies] = useState<string[]>([]);
+  /** Null follows the saved runs. A pick sticks for the rest of the visit. */
+  const [savedView, setSavedView] = useState<"company" | "topic" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<InterviewSessionSummary | null>(null);
 
   const sessionIdRef = useRef<string | null>(null);
@@ -206,6 +215,20 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
   }, [bank]);
 
   const savedGroups = useMemo(() => groupSessionsByTopic(sessions), [sessions]);
+  const companyGroups = useMemo(
+    () => groupSessionsByCompany(sessions, applications),
+    [sessions, applications],
+  );
+
+  /**
+   * Which way Saved practice is filed.
+   *
+   * Company folders are the useful view once practice is bound to jobs, and a pile of one
+   * No company folder is not, so the default follows what is actually saved. Arriving from
+   * Applied the list is already one job, where a folder per company says nothing.
+   */
+  const savedByCompany =
+    !applicationId && (savedView ?? (sessions.some((s) => s.applicationId) ? "company" : "topic")) === "company";
 
   /** Every question in the bank has a score. The moment to offer four more. */
   const allScored = bank.length > 0 && scoredCount === bank.length;
@@ -674,8 +697,10 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
                 {application ? "Practice for this job" : "Saved practice"}
               </span>
               <span className="block text-xs text-muted-foreground mt-0.5">
-                {sessions.length} saved {sessions.length === 1 ? "run" : "runs"} · {savedGroups.length}{" "}
-                {savedGroups.length === 1 ? "topic" : "topics"}, open a label to see the questions
+                {sessions.length} saved {sessions.length === 1 ? "run" : "runs"} ·{" "}
+                {savedByCompany
+                  ? `${companyGroups.length} ${companyGroups.length === 1 ? "folder" : "folders"}, open one to see the job description and questions`
+                  : `${savedGroups.length} ${savedGroups.length === 1 ? "topic" : "topics"}, open a label to see the questions`}
               </span>
             </span>
             {historyOpen ? (
@@ -691,140 +716,157 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
             className="bg-card rounded-xl border border-border overflow-x-hidden overflow-y-auto max-h-[28rem] min-w-0"
             style={{ boxShadow: CARD_SHADOW }}
           >
-            {savedGroups.map((group) => {
-              const questionCount = group.runs.reduce((sum, r) => sum + r.questions.length, 0);
-              const open = openSavedTopics.includes(group.topic);
-              const panelId = `saved-topic-${group.topic.replace(/\W+/g, "-").toLowerCase()}`;
-              return (
-                <div key={group.topic} className="border-b border-border last:border-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenSavedTopics((current) =>
-                        open
-                          ? current.filter((t) => t !== group.topic)
-                          : [...current, group.topic],
-                      )
-                    }
-                    aria-expanded={open}
-                    aria-controls={panelId}
-                    className="w-full flex items-center gap-2.5 px-3 sm:px-5 py-2.5 bg-muted/30 hover:bg-muted/50 transition-colors min-w-0"
-                  >
-                    {open ? (
-                      <ChevronDown size={14} className="text-muted-foreground shrink-0" />
-                    ) : (
-                      <ChevronRight size={14} className="text-muted-foreground shrink-0" />
-                    )}
-                    <Mono className="label-xs tracking-widest text-foreground truncate">
-                      {group.topic.toUpperCase()}
-                    </Mono>
-                    <Mono className="label-xs text-muted-foreground ml-auto shrink-0">
-                      {questionCount} {questionCount === 1 ? "question" : "questions"} · {group.runs.length}{" "}
-                      {group.runs.length === 1 ? "run" : "runs"}
-                    </Mono>
-                  </button>
-
-                  <div id={panelId} hidden={!open}>
-                    {group.runs.map(({ session: s, questions }) => (
-                      <div
-                        key={`${group.topic}-${s.id}`}
-                        className={`border-t border-border px-3 sm:px-5 py-3 min-w-0 ${
-                          s.id === openSessionId ? "bg-primary/[0.04]" : ""
+            {/* Not in the header above, which is itself a button. Nesting one inside it
+                would make the whole row ambiguous to click and invalid markup. */}
+            {!applicationId && (
+              <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b border-border">
+                <Mono className="label-xs text-muted-foreground tracking-widest">FILE BY</Mono>
+                <div className="flex items-center gap-1">
+                  {(["company", "topic"] as const).map((view) => {
+                    const on = savedByCompany === (view === "company");
+                    return (
+                      <button
+                        key={view}
+                        type="button"
+                        onClick={() => setSavedView(view)}
+                        aria-pressed={on}
+                        className={`rounded-lg px-3 py-1.5 transition-colors ${
+                          on
+                            ? "bg-primary/15 text-primary"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                         }`}
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: "0.65rem",
+                          letterSpacing: "0.05em",
+                        }}
                       >
-                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm text-foreground font-medium truncate">
-                              {s.label}
-                            </span>
-                            <span className="block text-xs text-muted-foreground truncate mt-0.5">
-                              {[
-                                `${s.questionCount} ${s.questionCount === 1 ? "question" : "questions"}`,
-                                `${s.scoredCount} scored`,
-                                s.averageScore === null ? "" : `avg ${s.averageScore}`,
-                                formatSessionDate(s.updatedAt),
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </span>
-                          </span>
-                          {/* Only under Unsorted, which is the pile this fixes. A run
-                              saved before topics existed has no theme on any question. */}
-                          {group.topic === UNSORTED && (
-                            <button
-                              type="button"
-                              disabled={sortingSavedId !== null || sorting}
-                              onClick={() => void sortSavedRun(s.id)}
-                              className="shrink-0 rounded-lg px-3 py-1.5 border border-border text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-60"
-                              style={{
-                                fontFamily: "var(--font-mono)",
-                                fontSize: "0.65rem",
-                                letterSpacing: "0.05em",
-                              }}
-                            >
-                              {sortingSavedId === s.id ? "SORTING…" : "SORT INTO TOPICS"}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={openingId === s.id}
-                            onClick={() => void openSession(s.id)}
-                            className="shrink-0 rounded-lg px-3 py-1.5 bg-primary/15 text-primary hover:bg-primary/25 transition-colors disabled:opacity-60"
-                            style={{
-                              fontFamily: "var(--font-mono)",
-                              fontSize: "0.65rem",
-                              letterSpacing: "0.05em",
-                            }}
-                          >
-                            {openingId === s.id ? "OPENING…" : s.id === openSessionId ? "REOPEN" : "OPEN"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(s)}
-                            className="p-2 rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/5 transition-colors shrink-0"
-                            aria-label={`Delete practice run ${s.label}`}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                        {questions.some((q) => q.prompt) && (
-                          <ul className="mt-2 space-y-1">
-                            {questions.map((q) =>
-                              q.prompt ? (
-                                <li key={`${s.id}-${q.index}`}>
-                                  <button
-                                    type="button"
-                                    disabled={openingId === s.id}
-                                    onClick={() => void openSession(s.id, q.index)}
-                                    className="w-full flex items-start gap-2 text-left text-sm text-foreground/90 hover:text-primary transition-colors py-0.5 disabled:opacity-60"
-                                  >
-                                    <Mono className="label-xs text-muted-foreground shrink-0 mt-0.5">
-                                      {String(q.index + 1).padStart(2, "0")}
-                                    </Mono>
-                                    <span className="break-words flex-1 min-w-0">{q.prompt}</span>
-                                    {/* Scored questions reopen on their feedback, so the
-                                        number says what clicking will show. */}
-                                    <Mono
-                                      className={`label-xs shrink-0 mt-0.5 ${
-                                        typeof q.score === "number"
-                                          ? "text-primary"
-                                          : "text-muted-foreground/60"
-                                      }`}
-                                    >
-                                      {typeof q.score === "number" ? q.score : "NOT ANSWERED"}
-                                    </Mono>
-                                  </button>
-                                </li>
-                              ) : null,
-                            )}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                        {view.toUpperCase()}
+                      </button>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </div>
+            )}
+
+            {savedByCompany &&
+              companyGroups.map((group) => {
+                const key = group.applicationId ?? "none";
+                const questionCount = group.runs.reduce(
+                  (sum, r) => sum + r.session.questionCount,
+                  0,
+                );
+                const open = openSavedCompanies.includes(key);
+                const panelId = `saved-company-${key}`;
+                return (
+                  <div key={key} className="border-b border-border last:border-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenSavedCompanies((current) =>
+                          open ? current.filter((c) => c !== key) : [...current, key],
+                        )
+                      }
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      className="w-full flex items-center gap-2.5 px-3 sm:px-5 py-2.5 bg-muted/30 hover:bg-muted/50 transition-colors min-w-0"
+                    >
+                      {open ? (
+                        <ChevronDown size={14} className="text-muted-foreground shrink-0" />
+                      ) : (
+                        <ChevronRight size={14} className="text-muted-foreground shrink-0" />
+                      )}
+                      <Mono className="label-xs tracking-widest text-foreground truncate">
+                        {group.company.toUpperCase()}
+                      </Mono>
+                      {group.title && (
+                        <Mono className="label-xs text-muted-foreground truncate hidden sm:block">
+                          {group.title}
+                        </Mono>
+                      )}
+                      <Mono className="label-xs text-muted-foreground ml-auto shrink-0">
+                        {group.runs.length} {group.runs.length === 1 ? "run" : "runs"} ·{" "}
+                        {questionCount} {questionCount === 1 ? "question" : "questions"}
+                      </Mono>
+                    </button>
+
+                    <div id={panelId} hidden={!open}>
+                      {group.runs.map((run) => (
+                        <SavedRunRow
+                          key={`${key}-${run.session.id}`}
+                          run={run}
+                          active={run.session.id === openSessionId}
+                          opening={openingId === run.session.id}
+                          // A run with no theme on any question is the pile Sort fixes.
+                          // Under a company folder there is no Unsorted label to hang it on.
+                          showSort={(run.session.topics ?? []).length === 0}
+                          sortingThis={sortingSavedId === run.session.id}
+                          sortBusy={sortingSavedId !== null || sorting}
+                          onOpen={(index) => void openSession(run.session.id, index)}
+                          onSort={() => void sortSavedRun(run.session.id)}
+                          onDelete={() => setConfirmDelete(run.session)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+
+            {!savedByCompany &&
+              savedGroups.map((group) => {
+                const questionCount = group.runs.reduce((sum, r) => sum + r.questions.length, 0);
+                const open = openSavedTopics.includes(group.topic);
+                const panelId = `saved-topic-${group.topic.replace(/\W+/g, "-").toLowerCase()}`;
+                return (
+                  <div key={group.topic} className="border-b border-border last:border-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenSavedTopics((current) =>
+                          open
+                            ? current.filter((t) => t !== group.topic)
+                            : [...current, group.topic],
+                        )
+                      }
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      className="w-full flex items-center gap-2.5 px-3 sm:px-5 py-2.5 bg-muted/30 hover:bg-muted/50 transition-colors min-w-0"
+                    >
+                      {open ? (
+                        <ChevronDown size={14} className="text-muted-foreground shrink-0" />
+                      ) : (
+                        <ChevronRight size={14} className="text-muted-foreground shrink-0" />
+                      )}
+                      <Mono className="label-xs tracking-widest text-foreground truncate">
+                        {group.topic.toUpperCase()}
+                      </Mono>
+                      <Mono className="label-xs text-muted-foreground ml-auto shrink-0">
+                        {questionCount} {questionCount === 1 ? "question" : "questions"} ·{" "}
+                        {group.runs.length} {group.runs.length === 1 ? "run" : "runs"}
+                      </Mono>
+                    </button>
+
+                    <div id={panelId} hidden={!open}>
+                      {group.runs.map((run) => (
+                        <SavedRunRow
+                          key={`${group.topic}-${run.session.id}`}
+                          run={run}
+                          active={run.session.id === openSessionId}
+                          opening={openingId === run.session.id}
+                          // Only under Unsorted, which is the pile this fixes. A run saved
+                          // before topics existed has no theme on any question.
+                          showSort={group.topic === UNSORTED}
+                          sortingThis={sortingSavedId === run.session.id}
+                          sortBusy={sortingSavedId !== null || sorting}
+                          onOpen={(index) => void openSession(run.session.id, index)}
+                          onSort={() => void sortSavedRun(run.session.id)}
+                          onDelete={() => setConfirmDelete(run.session)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}
@@ -1381,6 +1423,124 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
         />
       )}
     </PageShell>
+  );
+}
+
+/**
+ * One saved run inside a Saved practice group.
+ *
+ * Shared by both groupings. The row is the same whether the heading above it is a theme or
+ * a company, and keeping one copy is what stops the two views drifting apart.
+ */
+function SavedRunRow({
+  run,
+  active,
+  opening,
+  showSort,
+  sortingThis,
+  sortBusy,
+  onOpen,
+  onSort,
+  onDelete,
+}: {
+  run: SavedRun;
+  /** This run is the one on screen. */
+  active: boolean;
+  opening: boolean;
+  showSort: boolean;
+  sortingThis: boolean;
+  /** Some sort is running, anywhere on the page. */
+  sortBusy: boolean;
+  onOpen: (startAt?: number) => void;
+  onSort: () => void;
+  onDelete: () => void;
+}) {
+  const s = run.session;
+
+  return (
+    <div
+      className={`border-t border-border px-3 sm:px-5 py-3 min-w-0 ${
+        active ? "bg-primary/[0.04]" : ""
+      }`}
+    >
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-foreground font-medium truncate">{s.label}</span>
+          <span className="block text-xs text-muted-foreground truncate mt-0.5">
+            {[
+              `${s.questionCount} ${s.questionCount === 1 ? "question" : "questions"}`,
+              `${s.scoredCount} scored`,
+              s.averageScore === null ? "" : `avg ${s.averageScore}`,
+              formatSessionDate(s.updatedAt),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+        {showSort && (
+          <button
+            type="button"
+            disabled={sortBusy}
+            onClick={onSort}
+            className="shrink-0 rounded-lg px-3 py-1.5 border border-border text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-60"
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "0.65rem",
+              letterSpacing: "0.05em",
+            }}
+          >
+            {sortingThis ? "SORTING…" : "SORT INTO TOPICS"}
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={opening}
+          onClick={() => onOpen()}
+          className="shrink-0 rounded-lg px-3 py-1.5 bg-primary/15 text-primary hover:bg-primary/25 transition-colors disabled:opacity-60"
+          style={{ fontFamily: "var(--font-mono)", fontSize: "0.65rem", letterSpacing: "0.05em" }}
+        >
+          {opening ? "OPENING…" : active ? "REOPEN" : "OPEN"}
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          className="p-2 rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/5 transition-colors shrink-0"
+          aria-label={`Delete practice run ${s.label}`}
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+      {run.questions.some((q) => q.prompt) && (
+        <ul className="mt-2 space-y-1">
+          {run.questions.map((q) =>
+            q.prompt ? (
+              <li key={`${s.id}-${q.index}`}>
+                <button
+                  type="button"
+                  disabled={opening}
+                  onClick={() => onOpen(q.index)}
+                  className="w-full flex items-start gap-2 text-left text-sm text-foreground/90 hover:text-primary transition-colors py-0.5 disabled:opacity-60"
+                >
+                  <Mono className="label-xs text-muted-foreground shrink-0 mt-0.5">
+                    {String(q.index + 1).padStart(2, "0")}
+                  </Mono>
+                  <span className="break-words flex-1 min-w-0">{q.prompt}</span>
+                  {/* Scored questions reopen on their feedback, so the number says what
+                      clicking will show. */}
+                  <Mono
+                    className={`label-xs shrink-0 mt-0.5 ${
+                      typeof q.score === "number" ? "text-primary" : "text-muted-foreground/60"
+                    }`}
+                  >
+                    {typeof q.score === "number" ? q.score : "NOT ANSWERED"}
+                  </Mono>
+                </button>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      )}
+    </div>
   );
 }
 

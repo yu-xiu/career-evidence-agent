@@ -66,6 +66,8 @@ A rewrite is only for `partial` evidence. A match needs no edit. A gap has no so
 
 `rewrites` and `workspaceScan` on an analysis are `null` until generated. An empty list means generated and nothing to show.
 
+`analyzedAt` is the raw `created_at` timestamp on both the result and the list rows. The API does not format a day out of it. The server runs on UTC, so a day formatted there reads as tomorrow for anyone west of UTC through their whole evening. The browser knows the timezone and formats it.
+
 ## Experience
 
 | Method | Path | What it does |
@@ -89,7 +91,7 @@ Entry kinds are `project`, `experience`, `skill`, and `evidence`. The UI mainly 
 | POST | `/interview/generate` | Make 4 questions from the JD plus a Experience search. |
 | POST | `/interview/topics` | Give typed questions a theme. Reuses topics already in the bank when they fit. |
 | POST | `/interview/evaluate` | Score one answer. |
-| GET | `/interview/sessions` | List the last 20 practice runs. Summary rows only. `?applicationId=` narrows to one job. |
+| GET | `/interview/sessions` | List the newest practice runs. Summary rows only. `?applicationId=` narrows to one job, `?limit=` sizes the page (default 20, capped at 100). |
 | POST | `/interview/sessions` | Save a new practice run. |
 | GET | `/interview/sessions/{id}` | Load one run: bank, answers, scores, and where they stopped. |
 | PATCH | `/interview/sessions/{id}` | Replace label, JD, questions, results, and queue index. |
@@ -103,7 +105,7 @@ Generate takes `{ jdText, count, exclude, knownTopics }`. `exclude` is the promp
 
 A session body is `{ label, applicationId, jdText, questions, results, queueIndex }`. `results` is keyed by question id, so regenerating the bank cannot overwrite a score that was already paid for. Each question may carry a `topic`. The list rows carry `applicationId`, `questionCount`, `scoredCount`, `averageScore`, `topics`, and `previews` instead of the answers. A preview is `{ index, prompt, topic, score }` per question, where `index` is the position in the bank and `score` is null until that question is scored. The answer text stays behind `GET /interview/sessions/{id}`.
 
-`applicationId` is null for practice started on the Interview page. Prepare interview in Applied opens `/interview/{applicationId}`, and every run saved on that visit is filed under the job. Applied reads the same list to show what each application has covered.
+`applicationId` is null for practice started on the Interview page. Prepare interview in Applied opens `/interview/{applicationId}`, and every run saved on that visit is filed under the job. Applied reads the same list to show what each application has covered, and asks for a bigger `limit` because it groups every run into a folder per company in one pass. The job description is not on a summary row, so opening a run in that folder fetches it with `GET /interview/sessions/{id}`.
 
 ## Applications
 

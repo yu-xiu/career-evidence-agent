@@ -6,6 +6,7 @@ import type {
   InterviewQuestion,
   InterviewSession,
   InterviewSessionSummary,
+  JobApplication,
 } from "../types";
 
 function uid() {
@@ -62,13 +63,27 @@ export function topicsOf(questions: InterviewQuestion[]): string[] {
 /** Where questions land when the sort failed, or when the run predates topics. */
 export const UNSORTED_TOPIC = "Unsorted";
 
+/** One run as the saved list draws it: the row, plus the questions under this heading. */
+export type SavedRun = {
+  session: InterviewSessionSummary;
+  questions: { index: number; prompt: string; score?: number | null }[];
+};
+
 export type SavedTopicGroup = {
   topic: string;
-  runs: {
-    session: InterviewSessionSummary;
-    questions: { index: number; prompt: string; score?: number | null }[];
-  }[];
+  runs: SavedRun[];
 };
+
+/** A folder of practice for one application. */
+export type SavedCompanyGroup = {
+  /** Null is the pile of runs started on the Interview page itself. */
+  applicationId: string | null;
+  company: string;
+  title: string;
+  runs: SavedRun[];
+};
+
+export const NO_COMPANY = "No company";
 
 /**
  * Saved practice by theme, then by run.
@@ -117,6 +132,49 @@ export function groupSessionsByTopic(sessions: InterviewSessionSummary[]): Saved
     add(UNSORTED_TOPIC, session, { index: 0, prompt: "" });
   }
   return out;
+}
+
+/**
+ * Saved practice by company, then by run.
+ *
+ * The same rows the topic grouping reads, filed under the job instead of the theme. A run
+ * carries the application it was saved against, so this needs the cards only to put a
+ * company name on the folder. A run whose card was deleted keeps an id that names nothing,
+ * so it joins the loose pile rather than opening a folder nobody recognises.
+ */
+export function groupSessionsByCompany(
+  sessions: InterviewSessionSummary[],
+  apps: JobApplication[],
+): SavedCompanyGroup[] {
+  const byId = new Map(apps.map((a) => [a.id, a]));
+  const out: SavedCompanyGroup[] = [];
+
+  for (const session of sessions) {
+    const app = session.applicationId ? byId.get(session.applicationId) : undefined;
+    const key = app ? app.id : null;
+    let group = out.find((g) => g.applicationId === key);
+    if (!group) {
+      group = {
+        applicationId: key,
+        company: app ? app.company : NO_COMPANY,
+        title: app ? app.title : "",
+        runs: [],
+      };
+      out.push(group);
+    }
+    group.runs.push({
+      session,
+      questions: (session.previews ?? []).map((p) => ({
+        index: p.index ?? 0,
+        prompt: p.prompt,
+        score: p.score,
+      })),
+    });
+  }
+
+  // Folders with a name first, so the loose pile does not sit at the top just because it
+  // happens to hold the newest run.
+  return out.sort((a, b) => Number(a.applicationId === null) - Number(b.applicationId === null));
 }
 
 export function parseCustomQuestions(raw: string): InterviewQuestion[] {
@@ -180,9 +238,32 @@ export function pruneResults(
   return Object.fromEntries(Object.entries(results).filter(([id]) => live.has(id)));
 }
 
-export function listInterviewSessions(applicationId?: string): Promise<InterviewSessionSummary[]> {
-  const query = applicationId ? `?applicationId=${encodeURIComponent(applicationId)}` : "";
-  return apiGet<InterviewSessionSummary[]>(`/interview/sessions${query}`);
+/**
+ * The newest runs. `limit` is capped at 100 by the route.
+ *
+ * Applied asks for a bigger page than the Interview page does, because it files the whole
+ * list into a folder per company in one pass.
+ */
+export function listInterviewSessions(
+  applicationId?: string,
+  limit?: number,
+): Promise<InterviewSessionSummary[]> {
+  const params = new URLSearchParams();
+  if (applicationId) params.set("applicationId", applicationId);
+  if (limit) params.set("limit", String(limit));
+  const query = params.toString();
+  return apiGet<InterviewSessionSummary[]>(`/interview/sessions${query ? `?${query}` : ""}`);
+}
+
+/** How many runs Applied asks for, so a folder is not cut off by the default page. */
+export const FOLDER_SESSION_LIMIT = 100;
+
+/** Every run saved for one application, newest first. */
+export function sessionsForApplication(
+  sessions: InterviewSessionSummary[],
+  applicationId: string,
+): InterviewSessionSummary[] {
+  return sessions.filter((s) => s.applicationId === applicationId);
 }
 
 /** How much practice one application has behind it, across all of its runs. */

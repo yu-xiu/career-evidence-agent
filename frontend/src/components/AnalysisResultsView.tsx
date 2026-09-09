@@ -45,6 +45,18 @@ const STATUS_ORDER: Record<EvidenceStatus, number> = { gap: 0, partial: 1, match
 /** Nothing typed and nothing kept. One frozen object, so resetting never causes a re-render loop. */
 const EMPTY_DRAFT: RewriteDraft = { fills: {}, kept: [], passed: [] };
 
+/**
+ * The day a run happened, in the reader's own timezone.
+ *
+ * The row stores an instant, and the server used to format the day out of it. That put the
+ * date a day ahead for anyone west of UTC through their whole evening.
+ */
+function analyzedOn(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  return at.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+}
+
 const CARD_SHADOW = "0 2px 12px rgba(26,31,54,0.05)";
 const CARD_SHADOW_SOFT = "0 2px 8px rgba(26,31,54,0.04)";
 const SCORE_SHADOW = "0 2px 12px rgba(67,97,238,0.14)";
@@ -150,7 +162,7 @@ export function AnalysisResultsView({
               {titleCaseRole(result.role)}
             </Display>
             <p className="text-muted-foreground mt-2 text-sm">
-              {result.company ? `${result.company} · ` : ""}Analyzed {result.analyzedAt}
+              {result.company ? `${result.company} · ` : ""}Analyzed {analyzedOn(result.analyzedAt)}
             </p>
           </div>
           <div

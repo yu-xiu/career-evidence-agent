@@ -306,8 +306,16 @@ def _summary(row: dict) -> InterviewSessionSummary:
 @router.get("/sessions", response_model=list[InterviewSessionSummary])
 def list_sessions(
     applicationId: str | None = None,
+    limit: int = 20,
     db: Client = Depends(user_client),
 ) -> list[InterviewSessionSummary]:
+    """The newest runs, summary rows only.
+
+    Applied asks for a bigger page than the Interview page does. It groups the whole list
+    into a folder per company at once, and 20 rows across every job leaves the older cards
+    looking like they were never practised. Capped so a single call cannot ask for
+    everything the account has.
+    """
     query = db.table("interview_sessions").select(
         "id, label, application_id, questions, results, updated_at, created_at"
     )
@@ -315,7 +323,13 @@ def list_sessions(
     # once the person has more than a page of practice behind them.
     if applicationId:
         query = query.eq("application_id", applicationId)
-    rows = query.order("updated_at", desc=True).limit(20).execute().data or []
+    rows = (
+        query.order("updated_at", desc=True)
+        .limit(max(1, min(limit, 100)))
+        .execute()
+        .data
+        or []
+    )
     return [_summary(row) for row in rows]
 
 

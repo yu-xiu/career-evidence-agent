@@ -36,7 +36,11 @@ Every run is saved to `interview_sessions`: the bank, the answers, the scores, a
 
 Opening the page reopens the newest run on its own. Moving to Experience and back unmounts the component and drops React state, so the bank has to come from the server or it looks lost.
 
-Older runs sit behind a Saved practice dropdown at the top of the page, the same shape as Past analyses. Inside it the runs are grouped by topic, and each topic label starts folded. Opening a label shows the runs that covered it and the questions under that theme, each with its score or Not answered. A run that spanned two themes appears in both groups. Clicking a question reopens that run and starts practice on that item, on its saved feedback when it already has a score. Open on the run still loads the whole bank.
+Older runs sit behind a Saved practice dropdown at the top of the page, the same shape as Past analyses. File by chooses the headings: a folder per company, or the themes the questions cover. Company is the default once anything is bound to a job, because a single No company folder says nothing, and the person's own pick sticks for the rest of the visit. The switch sits inside the panel rather than on the header, which is itself a button.
+
+A company folder holds the runs saved for that application, with the same rows the topic view uses. Runs started on the Interview page itself, and runs whose application was deleted, collect under No company. Applied shows the other half of this: the job description and the questions, filed under the company card. See [`applied-spec.md`](./applied-spec.md).
+
+Grouped by topic, each topic label starts folded. Opening a label shows the runs that covered it and the questions under that theme, each with its score or Not answered. A run that spanned two themes appears in both groups. Clicking a question reopens that run and starts practice on that item, on its saved feedback when it already has a score. Open on the run still loads the whole bank.
 
 The list carries the score but not the answer text. Answers are a whole run of prose, and the list is for deciding what to revisit.
 
@@ -48,7 +52,9 @@ The session routes call no model, so opening, saving, and reopening are free. Ge
 
 ## Bound to an application
 
-Prepare interview on Applied opens `/interview/{applicationId}`. Every run saved on that visit is filed under the job. The page says which company it is preparing for, and the saved list narrows to that job. Practice started on the Interview page itself belongs to no application, which stays the normal case.
+Prepare interview on Applied opens `/interview/{applicationId}`. Every run saved on that visit is filed under the job, which is what puts the JD and the questions in that company's folder on Applied. The page says which company it is preparing for, and the saved list narrows to that job. Pinned like that the list is already one job, so File by is not offered. Practice started on the Interview page itself belongs to no application, which stays the normal case.
+
+The page loads the applications either way, since a saved run carries only the id and a company folder needs a name on it.
 
 Rounds and practice are different things. Rounds are what a real interviewer asked. Practice is what the person rehearsed. See [`applied-spec.md`](./applied-spec.md).
 

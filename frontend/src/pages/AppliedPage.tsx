@@ -7,8 +7,10 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { AppliedCalendar } from "../components/AppliedCalendar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { PageShell } from "../components/PageShell";
+import { PracticeFolder } from "../components/PracticeFolder";
 import { Display, Mono } from "../components/Typography";
 import {
   STATUS_LABELS,
@@ -19,8 +21,14 @@ import {
   generatePrepPlan,
   loadApplications,
   saveApplication,
+  todayKey,
 } from "../lib/applied";
-import { listInterviewSessions, practiceForApplication } from "../lib/interview";
+import {
+  FOLDER_SESSION_LIMIT,
+  listInterviewSessions,
+  practiceForApplication,
+  sessionsForApplication,
+} from "../lib/interview";
 import type {
   ApplicationStatus,
   InterviewRound,
@@ -52,10 +60,12 @@ export function AppliedPage({
   const [company, setCompany] = useState("");
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<ApplicationStatus>("applied");
-  const [appliedDate, setAppliedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [appliedDate, setAppliedDate] = useState(todayKey);
   const [link, setLink] = useState("");
 
   const [error, setError] = useState<string | null>(null);
+  /** The card the calendar just sent us to. Cleared once the page has scrolled to it. */
+  const [focusId, setFocusId] = useState<string | null>(null);
   const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const appsRef = useRef<JobApplication[]>([]);
   appsRef.current = apps;
@@ -66,10 +76,33 @@ export function AppliedPage({
       .catch((err: unknown) =>
         setError(err instanceof Error ? err.message : "Could not load applications."),
       );
-    // One request for every card. Practice is a nice to have here, so a failure stays
-    // quiet rather than covering the tracker in an error.
-    void listInterviewSessions().then(setPractice).catch(() => setPractice([]));
+    // One request for every card, asking for a page big enough to fill each folder.
+    // Practice is a nice to have here, so a failure stays quiet rather than covering the
+    // tracker in an error.
+    void listInterviewSessions(undefined, FOLDER_SESSION_LIMIT)
+      .then(setPractice)
+      .catch(() => setPractice([]));
   }, []);
+
+  /**
+   * Open one card and carry the page down to it.
+   *
+   * The tracker can be long, and the calendar sits at the top of it, so expanding a card
+   * on its own looks like the click did nothing.
+   */
+  function openApplication(id: string) {
+    setExpandedId(id);
+    setFocusId(id);
+  }
+
+  useEffect(() => {
+    if (!focusId) return;
+    // Runs after the card has rendered open, so the scroll lands on its full height.
+    const card = document.getElementById(`application-${focusId}`);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    setFocusId(null);
+  }, [focusId]);
 
   // Typing in a round's notes should not fire a request per keystroke.
   function queueSave(app: JobApplication) {
@@ -105,7 +138,7 @@ export function AppliedPage({
       setTitle("");
       setStatus("applied");
       setLink("");
-      setAppliedDate(new Date().toISOString().slice(0, 10));
+      setAppliedDate(todayKey());
       setExpandedId(app.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add that application.");
@@ -193,15 +226,18 @@ export function AppliedPage({
 
   return (
     <PageShell>
-      <div className="mb-10 min-w-0">
-        <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">APPLIED</Mono>
-        <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
-          Application tracker
-        </Display>
-        <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
-          Track roles you’ve applied to, log each interview round, and turn asked questions into a next-round prep
-          plan. Saved in this browser until a backend is connected.
-        </p>
+      <div className="mb-10 min-w-0 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+        <div className="min-w-0">
+          <Mono className="label-xs text-muted-foreground tracking-widest block mb-3">APPLIED</Mono>
+          <Display className="text-[clamp(1.75rem,4vw,2.25rem)] font-bold block text-foreground">
+            Application tracker
+          </Display>
+          <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
+            Track roles you’ve applied to, log each interview round, and turn asked questions into a next-round prep
+            plan. Saved in this browser until a backend is connected.
+          </p>
+        </div>
+        <AppliedCalendar apps={apps} onOpenApplication={openApplication} />
       </div>
 
       {error && <p className="text-sm text-destructive mb-6">{error}</p>}
@@ -290,7 +326,11 @@ export function AppliedPage({
             const practised = practiceForApplication(practice, app.id);
 
             return (
-              <div key={app.id} className="figma-card min-w-0">
+              <div
+                key={app.id}
+                id={`application-${app.id}`}
+                className="figma-card min-w-0 scroll-mt-[calc(var(--nav-offset)+0.75rem)]"
+              >
                 <div className="px-4 sm:px-5 py-4 flex flex-wrap items-start gap-3 justify-between">
                   <button
                     type="button"
@@ -402,6 +442,11 @@ export function AppliedPage({
                         />
                       </label>
                     </div>
+
+                    <PracticeFolder
+                      sessions={sessionsForApplication(practice, app.id)}
+                      onPrepareInterview={() => onPrepareInterview(app.id)}
+                    />
 
                     <div>
                       <div className="flex items-center justify-between gap-3 mb-3">

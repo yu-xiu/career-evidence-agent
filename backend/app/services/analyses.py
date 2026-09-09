@@ -2,7 +2,6 @@
 
 import hashlib
 import re
-from datetime import date
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -137,7 +136,10 @@ def to_result(analysis: dict[str, Any], evidence: list[dict[str, Any]]) -> Analy
         role=analysis.get("role") or "Role",
         company=analysis.get("company") or "",
         overall=analysis.get("overall_score") or 0,
-        analyzedAt=_friendly_date(analysis.get("created_at", "")),
+        # The raw timestamp, the same as the summary rows carry. Formatting a day here
+        # would use the server's timezone, which is UTC, so anyone west of it reads
+        # tomorrow's date all evening. The browser knows where the person is.
+        analyzedAt=analysis.get("created_at") or "",
         summary=analysis.get("summary") or "",
         recommendation=analysis.get("recommendation") or "",
         categories=[ScoreCategory(**c) for c in analysis.get("categories") or []],
@@ -181,11 +183,3 @@ def _optional_list(value: Any, model: type) -> list | None:
     if not isinstance(value, list):
         return None
     return [model(**item) for item in value]
-
-
-def _friendly_date(iso: str) -> str:
-    try:
-        parsed = date.fromisoformat(iso[:10])
-    except ValueError:
-        return iso
-    return parsed.strftime("%B %-d, %Y")

@@ -102,7 +102,8 @@ export const ANALYSIS: AnalysisResult = {
   role: "AI Engineer, LLM Applications",
   company: "Example Corp",
   overall: 76,
-  analyzedAt: "August 19, 2026",
+  // A timestamp, the same shape a real row carries, so the demo formats it the same way.
+  analyzedAt: "2026-08-19T16:20:00Z",
   summary:
     "Scored against this resume as written, because that is the only document the hiring team will read. Retrieval work and shipping speed come through clearly. Evaluation is the weak layer: the resume shows what shipped but never how anyone knew it was good enough.",
   recommendation:
