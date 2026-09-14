@@ -20,7 +20,7 @@ Read these first if you are changing code: tech stack, system design, database d
 | LLM | OpenAI chat | Default `chat_model`. Structured output via `beta.chat.completions.parse`. Screenshots go to `vision_model`, which falls back to `chat_model`. |
 | Embeddings | `text-embedding-3-small`, 1536 dims | Written to `memory_chunks`. |
 | Database | Supabase Postgres + pgvector | One store. No Chroma, no Redis. |
-| Files | pypdf, python-docx | Parse in memory. Do not persist the upload. Screenshots are read the same way, by the model rather than a parser. |
+| Files | pypdf, python-docx | Parse in memory. Do not persist the upload. A PDF drawn one glyph at a time is rebuilt from its own gap widths when a word space was drawn (Canva), or from a second read in layout mode when it was not. See `resume-analysis-spec.md`. Screenshots are read the same way, by the model rather than a parser. |
 | Hosting | Frontend on Vercel, API on Render | CORS from `allowed_origins`. |
 
 There is no job queue, no SSE, and no second vector database. Keep it that way unless the product needs them.

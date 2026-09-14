@@ -69,7 +69,7 @@ These run inside FastAPI or the browser. They are not separate services to provi
 | Piece | Role |
 | --- | --- |
 | LangGraph | One compiled graph for a scored run. Nodes call the OpenAI SDK. Not a hosted queue. |
-| pypdf, python-docx | Parse resume uploads in memory. The bytes are not stored. |
+| pypdf, python-docx | Parse resume uploads in memory. The bytes are not stored. A Canva-style PDF that arrives with a space between every letter is rebuilt in `services/resume.py`. |
 | Stripe CLI | Local webhook forwarding only (`stripe listen --forward-to localhost:8000/billing/webhook`). |
 
 ## What we do not use

@@ -42,6 +42,18 @@ Ingest files resume entries into Experience. Near copies are parked as duplicate
 
 Uploaded resume files are parsed and then discarded. Only the extracted text is stored on the analysis row.
 
+## Spaced out PDFs
+
+A designed template often draws a resume one glyph at a time, so the default reader puts a space between every letter and `Experience` arrives as `E x p e r i e n c e`. The textarea shows it, the scorer reads it, and the Resume Edits template stops recognising section headings.
+
+`services/resume.py` rebuilds only the lines that came out that way: six or more loose single characters, and at least 70 percent of the line. A line with a couple of loose letters, such as `Ran A/B tests on C and R`, is left alone.
+
+Where the words ended is read off the gap widths. A Canva export draws the word space as its own glyph on top of placing every letter, so the reader emits one space between letters and two between words. Any gap wider than the tightest one in that line is where a word ended. A line whose gaps are all one width holds one word and joins whole.
+
+Some templates leave the space out of the stream, and then every gap is the same width whether or not a word ended there. Only those lines are read a second time in pypdf layout mode, which spaces text by where it sat on the page. That read rounds glyphs onto a grid, so a gap there has to be two spaces wider than the tightest before it counts as a word boundary. A line is matched to its counterpart by letters and digits only.
+
+Nothing else on the page is touched, because a template usually tracks the display type and leaves the bullets alone. Rebuilding every line from positions would re-cut the ones that already read fine.
+
 ## What the agent must not do
 
 It must not invent jobs, metrics, or tools. A gap stays a gap until the resume can prove it. Experience, rewrites, and interview tools never move the match score.
