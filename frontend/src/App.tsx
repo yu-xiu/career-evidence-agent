@@ -283,7 +283,7 @@ export default function App() {
         )}
         {page === "terms" && <TermsPage setPage={requireAuth} />}
         {page === "privacy" && <PrivacyPage setPage={requireAuth} />}
-        {page === "contact" && <ContactPage />}
+        {page === "contact" && <ContactPage setPage={requireAuth} />}
         {page === "account" && user && (
           <AccountPage
             user={user}

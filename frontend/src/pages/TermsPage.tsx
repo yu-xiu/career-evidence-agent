@@ -1,10 +1,9 @@
 import { LegalDoc, LegalLink, LegalSection } from "../components/LegalDoc";
-import { CONTACT_EMAIL } from "../lib/contact";
 import type { Page } from "../types";
 
 export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
   return (
-    <LegalDoc eyebrow="LEGAL" title="Terms of use" updated="Last updated 26 August 2026">
+    <LegalDoc eyebrow="LEGAL" title="Terms of use" updated="Last updated 13 September 2026">
       <LegalSection title="These terms">
         <p>
           DaResume is operated by Darluwin AI Labs LLC. By creating an account or using the product,
@@ -29,10 +28,7 @@ export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
           You can sign in with email and password, Google, or GitHub. You are responsible for that
           login. Keep it to yourself.
         </p>
-        <p>
-          You must be old enough to form a contract where you live. The product is not for children
-          under 13.
-        </p>
+        <p>You must be old enough to form a contract where you live.</p>
       </LegalSection>
 
       <LegalSection title="What you upload">
@@ -61,9 +57,8 @@ export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
 
       <LegalSection title="Plans and billing">
         <p>
-          Free and paid Beta plans are listed on Pricing. Paid billing is handled by Stripe. We do
-          not store your full card number. You can manage or cancel a paid plan from Account, which
-          opens Stripe’s customer portal. These terms do not promise a refund.
+          Free and paid Beta plans are listed on Pricing. You pay a third-party payments provider.
+          Manage or cancel a paid plan from Account. These terms do not promise a refund.
         </p>
       </LegalSection>
 
@@ -77,18 +72,43 @@ export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
 
       <LegalSection title="Ending use">
         <p>
-          You can delete your account from Account. That removes the signed-in user and the data
-          tied to it (Experience, analyses, interview runs, and Applied records). Deleting one
-          analysis does not delete Experience.
+          You can delete your account from Account. That ends your use of the product. What we
+          remove is in the{" "}
+          <LegalLink page="privacy" setPage={setPage}>
+            Privacy policy
+          </LegalLink>
+          .
         </p>
         <p>We may stop offering the product, or a part of it, with notice on the site.</p>
+      </LegalSection>
+
+      <LegalSection title="Third-party services">
+        <p>
+          We use other companies to run the product. We do not operate the database ourselves. An
+          outage, loss, or unauthorized access at a provider can affect your data and your use of
+          the product. Who sees which data is in the{" "}
+          <LegalLink page="privacy" setPage={setPage}>
+            Privacy policy
+          </LegalLink>
+          .
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Events outside our control">
+        <p>
+          We are not responsible for delay or failure caused by events we cannot reasonably control.
+          That includes outages or security incidents at a third-party provider, network failure,
+          denial of service, legal process, and natural disaster. We will try to restore the service
+          when we can.
+        </p>
       </LegalSection>
 
       <LegalSection title="No warranty">
         <p>
           The service is provided as is. To the extent the law allows, Darluwin AI Labs LLC is not
-          liable for lost jobs, lost profits, or other indirect loss, and not for a hiring decision
-          made by you or by anyone else.
+          liable for lost jobs, lost profits, lost or altered data, unauthorized access arising from
+          a third-party provider, or other indirect loss, and not for a hiring decision made by you
+          or by anyone else.
         </p>
       </LegalSection>
 
@@ -101,18 +121,11 @@ export function TermsPage({ setPage }: { setPage: (p: Page) => void }) {
 
       <LegalSection title="Contact">
         <p>
-          Email{" "}
-          <a
-            href={`mailto:${CONTACT_EMAIL}`}
-            className="text-foreground underline underline-offset-4 decoration-border hover:text-primary"
-          >
-            {CONTACT_EMAIL}
-          </a>{" "}
-          for support. How we handle data is in the{" "}
-          <LegalLink page="privacy" setPage={setPage}>
-            Privacy policy
-          </LegalLink>
-          .
+          Support is on the{" "}
+          <LegalLink page="contact" setPage={setPage}>
+            Contact
+          </LegalLink>{" "}
+          page.
         </p>
       </LegalSection>
     </LegalDoc>
