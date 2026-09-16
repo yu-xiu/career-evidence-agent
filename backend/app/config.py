@@ -68,6 +68,25 @@ class Settings(BaseSettings):
     # to your own inbox. Switch to your domain once Resend verifies it.
     feedback_from_email: str = "DaResume <onboarding@resend.dev>"
 
+    # Support assistant. Empty `support_model` falls back to `chat_model`, which is the
+    # normal case: the escape hatch is for pointing answering a FAQ at something cheaper
+    # than the model that scores a resume.
+    support_model: str = ""
+    support_top_k: int = 4
+    # Cosine similarity a retrieved chunk has to clear before the assistant will answer
+    # from it at all. A first guess, not a tuned number: with text-embedding-3-small a
+    # question that a support document really covers lands well above this, and an
+    # unrelated one lands well below. Tune it against a labelled set before trusting it.
+    support_similarity_floor: float = 0.35
+    # Below this, the classifier's label is not used to filter retrieval and the question
+    # searches every document instead.
+    support_intent_floor: float = 0.5
+    # Turns of conversation carried into the next question.
+    support_max_history: int = 6
+    # Questions one account may ask in an hour. The route is behind sign-in, so this is a
+    # brake on a stuck client or a bored user, not on an anonymous flood.
+    support_max_per_hour: int = 40
+
     # Requirements scoring below this are sent to the user as a follow-up question.
     confidence_threshold: float = 0.6
     retrieval_top_k: int = 6

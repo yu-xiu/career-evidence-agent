@@ -388,3 +388,32 @@ class FeedbackIn(BaseModel):
 
 class FeedbackOut(BaseModel):
     status: Literal["sent"]
+
+
+# -------------------------------------------------------------------- support
+
+
+class SupportTurn(BaseModel):
+    role: Literal["user", "bot"]
+    text: str = Field(max_length=4000)
+
+
+class SupportAskIn(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    # Sent by the client rather than held on the server. The assistant stores nothing, so
+    # there is no session to look a history up from, and a conversation that lives only in
+    # the open tab is one less place a person's question is kept.
+    history: list[SupportTurn] = Field(default_factory=list, max_length=20)
+    page: str | None = Field(default=None, max_length=200)
+
+
+class SupportAskOut(BaseModel):
+    answer: str
+    # True when the assistant declined to answer. The widget turns this into the button
+    # that opens the comment form.
+    escalate: bool = False
+    intent: str = "unknown"
+
+    # No sources here on purpose. Which sections an answer leaned on is how the retrieval
+    # thresholds eventually get tuned, and that is read off the log rather than handed to
+    # the person asking, who wanted an answer and not a bibliography.
