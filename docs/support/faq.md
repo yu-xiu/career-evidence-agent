@@ -281,11 +281,11 @@ Keywords: pricing, plans, quota, billing
 
 ## What should I do if the assistant cannot answer my question?
 
-Use the Contact page (`/contact`). Email questions about DaResume, billing, or the account to the address on that page.
+Use the Leave a message button. It opens the comment form in the same widget and sends the note to the support team, with your question already in the box.
 
-The floating comment widget on the site also sends a note to the same team when email is configured.
+You can also email the address on the Contact page (`/contact`) for questions about DaResume, billing, or the account.
 
-Keywords: support, contact, unanswered question, help
+Keywords: support, contact, unanswered question, help, human, agent
 
 ---
 
@@ -306,3 +306,17 @@ See `/contact`. The current support address is listed there (Darluwin AI Labs LL
 Paid plans and account deletion are handled from Account.
 
 Keywords: contact, support email, customer service
+
+---
+
+## What is Ask Dar Bot?
+
+Ask Dar Bot is the support assistant in the floating widget at the bottom right of every page. Sign in to use it.
+
+It answers from DaResume's own documentation: this FAQ, the Terms of use, the Privacy policy, and the Contact page. It can also read your own plan and how much of it you have used this period.
+
+It does not guess. When the documentation does not settle a question, it says so and offers to send the question to the support team instead. It cannot change a plan, cancel a subscription, or edit anything in your account.
+
+Nothing you type into it is stored. The conversation lives in the open tab and ends when you close it.
+
+Keywords: Ask Dar Bot, support assistant, chatbot, help

@@ -39,7 +39,7 @@ The browser never talks to Postgres. FastAPI queries with the caller JWT so RLS 
 
 | Service | Owns | How it is wired |
 | --- | --- | --- |
-| Resend | Transactional mail | The floating comment widget posts to `POST /feedback`, which emails `FEEDBACK_TO_EMAIL` from `FEEDBACK_FROM_EMAIL`. Empty `RESEND_API_KEY` makes that route return 503. Signup verification codes, if confirm email is on, are sent by Supabase Auth, not by this key. |
+| Resend | Transactional mail | The comment form inside the floating widget posts to `POST /feedback`, which emails `FEEDBACK_TO_EMAIL` from `FEEDBACK_FROM_EMAIL`. Empty `RESEND_API_KEY` makes that route return 503. This is also where Ask Dar Bot sends a question it will not answer. Signup verification codes, if confirm email is on, are sent by Supabase Auth, not by this key. |
 
 ## Fonts
 

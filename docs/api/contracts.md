@@ -1,7 +1,7 @@
 # API contracts
 
 Base URL is the FastAPI app. Health check is `GET /healthz` and needs no auth.
-`POST /feedback` is also public (rate limited).
+`POST /feedback` is also public (rate limited). `POST /support/ask` is not: see Support below.
 
 All other routes need `Authorization: Bearer <supabase access token>`.
 
@@ -16,6 +16,22 @@ JSON bodies and responses use camelCase.
 Body: `{ message, replyEmail?, page? }`. Returns `{ status: "sent" }`. Needs `RESEND_API_KEY`. Without it the route returns 503.
 
 The limit is 5 per hour per address, and over it is 429. The address is the rightmost public `X-Forwarded-For` entry, the one our own proxy appended, because the leftmost is whatever the caller typed and keying on it lets one client look like a new network on every request.
+
+## Support
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/support/ask` | One question for Ask Dar Bot. Answers from `support_chunks`, or hands over. |
+
+Body: `{ question, history?, page? }`. `history` is `[{ role: "user" | "bot", text }]` and is sent by the client, because nothing about the conversation is stored on the server.
+
+Returns `{ answer, escalate, intent }`. `escalate` true means the assistant declined to answer and the widget should offer the comment form.
+
+No sources come back. Which sections an answer leaned on is how the retrieval thresholds eventually get tuned, and that is read off the log rather than handed to the person asking.
+
+Signed in, unlike `/feedback`. The assistant can read the caller's own plan and usage, which needs an identity, and a model call on a public route is a bill anyone can run up. The limit is 40 questions an hour per account, and over it is 429. Keyed on the user id rather than the address, so one office behind one address is not one bucket.
+
+Nothing is written. See [`features/support-spec.md`](../features/support-spec.md), drawn in [`features/support-diagrams.md`](../features/support-diagrams.md).
 
 ## Account
 

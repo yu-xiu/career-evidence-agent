@@ -12,7 +12,7 @@ DaResume scores a resume against a job description using only the resume text. I
 - `backend/` is FastAPI, LangGraph, and Supabase.
 - `backend/migrations/` is the source of truth for the database.
 - `Architecture/` has longer design notes. Prefer this file and `docs/` for a short current picture.
-- `docs/` has API, schema, and feature specs written in short English. Feature specs live in `docs/features/` and end in `-spec.md`. Hosted services are listed in `docs/services.md`. Support ingest is `docs/support/` (`faq.md` plus `legal/`).
+- `docs/` has API, schema, and feature specs written in short English. Feature specs live in `docs/features/` and end in `-spec.md`. Hosted services are listed in `docs/services.md`. Support ingest is `docs/support/` (`faq.md` plus `legal/`), which the Ask Dar Bot assistant answers from. Editing anything there means re-running `backend/scripts/ingest_support.py`.
 
 ## Rules that matter
 

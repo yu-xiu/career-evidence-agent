@@ -120,7 +120,7 @@ A `profiles` row means the person finished sign up. `POST /account/register` wri
 | Terms | `/terms` | `TermsPage` | Terms of use |
 | Privacy | `/privacy` | `PrivacyPage` | Privacy policy |
 | Contact | `/contact` | `ContactPage` | Email for Darluwin AI Labs |
-| Feedback | floating widget | `FeedbackWidget` | Leave a comment on any page. `POST /feedback` emails `FEEDBACK_TO_EMAIL` via Resend |
+| Ask Dar Bot | floating widget | `SupportWidget` | Support assistant on any page. Signed in, it answers from the support docs via `POST /support/ask`. Signed out, or when it hands over, it is the comment form, which `POST /feedback` emails via Resend. Drawn in `docs/features/support-diagrams.md` |
 | Account | `/account` | `AccountPage` | Plan, usage this period, email, Stripe portal, delete account |
 | Analysis | `/analysis`, `/analysis/:id` | `AnalysisPage` + `AnalysisResultsView` | Input, history, results |
 | Experience | `/experience` | `CareerMemoryPage` | Cards, duplicate review, add and edit by hand, read from a screenshot |

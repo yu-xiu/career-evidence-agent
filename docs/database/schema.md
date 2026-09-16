@@ -122,6 +122,23 @@ One row per billable action. Insert only.
 
 Quotas count rows here, not rows in `analyses`. Counting analyses would let someone delete old runs to win back quota, and those runs already cost money. Deleting an analysis leaves its usage events in place.
 
+## support_chunks
+
+The support assistant's knowledge base. One row per `##` section of the four Markdown files under `docs/support/`.
+
+| Column | Notes |
+| --- | --- |
+| source | The file the text came from, such as `privacy.md`. Shown under an answer. |
+| category | `faq`, `terms`, `privacy`, or `contact`. What retrieval filters on. |
+| heading | The section heading, also repeated at the top of `content` |
+| content | Heading plus body, which is what was embedded |
+
+The same text for everybody, so there is no `user_id` and no policy. RLS is on with no policy at all, which denies every role and leaves the service role, which bypasses it. The revokes in `0016` matter because `0002` set default privileges that hand every new table in this schema to `authenticated`.
+
+`match_support_chunks(embedding, category, limit)` returns the nearest chunks. A null category searches every document, which is the second pass the router takes when the first comes back thin.
+
+Written by `backend/scripts/ingest_support.py`, run by hand after editing anything under `docs/support/`. The script rewrites the table whole rather than upserting, because a renamed heading would otherwise leave the old row behind answering out of a version of the document that no longer exists.
+
 ## audit_log
 
 Service role only. Users cannot select it.
