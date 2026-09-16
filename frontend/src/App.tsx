@@ -28,7 +28,7 @@ import { PricingPage } from "./pages/PricingPage";
 import { ContactPage } from "./pages/ContactPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { TermsPage } from "./pages/TermsPage";
-import { FeedbackWidget } from "./components/FeedbackWidget";
+import { SupportWidget } from "./components/SupportWidget";
 import { getFeature } from "./data/features";
 import type { Page, PlanId } from "./types";
 import type { PaidPlanId } from "./lib/billing";
@@ -311,7 +311,8 @@ export default function App() {
 
       <Footer page={page} setPage={requireAuth} />
 
-      <FeedbackWidget
+      <SupportWidget
+        signedIn={Boolean(user)}
         pageLabel={
           page === "features" && featureSlug
             ? `features/${featureSlug}`

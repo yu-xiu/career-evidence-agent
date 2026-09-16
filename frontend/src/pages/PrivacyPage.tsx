@@ -44,6 +44,23 @@ export function PrivacyPage({ setPage }: { setPage: (p: Page) => void }) {
         </p>
       </LegalSection>
 
+      <LegalSection title="The support assistant">
+        <p>
+          A question you type into Ask Dar Bot is sent to the same language-model provider, along
+          with the parts of our documentation that look relevant to it. When you ask about your own
+          plan or usage, your plan name and your counts for the current period go with it.
+        </p>
+        <p>
+          We do not store the conversation. The question and the answer exist for as long as it
+          takes to reply, and the conversation lives in your open browser tab. Closing the tab ends
+          it.
+        </p>
+        <p>
+          If you ask the assistant to send your question to a person, it opens the comment form, and
+          that note is emailed to the support team like any other comment.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Privacy mode">
         <p>
           On a scored analysis, privacy mode is on by default. It strips identifiers such as email,
