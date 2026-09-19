@@ -217,16 +217,6 @@ Keywords: resume parsing, PDF, upload problem, missing text
 
 ---
 
-## What is privacy mode?
-
-Privacy mode is on by default for a scored run. It strips email, phone, SSN-like strings, street address, and LinkedIn URLs before extract, evaluate, and ingest. Name, company, and school stay. You can turn it off for that run.
-
-Interview generate, interview evaluate, resume rewrite, and the Applied prep plan always redact those identifiers. There is no toggle on those paths. An Evidence Agent scan sends resume and Experience text as stored.
-
-Keywords: privacy mode, redaction, identifiers
-
----
-
 ## Is AI-generated resume content always correct?
 
 No.

@@ -54,9 +54,9 @@ If you ask the assistant to send your question to a person, it opens the comment
 
 ## Privacy mode
 
-On a scored analysis, privacy mode is on by default. It strips identifiers such as email, phone, and street address before extract, evaluate, and ingest. You can turn it off for that run.
+On a scored analysis, privacy mode is on by default. It strips email, phone, SSN-like strings, street address, and LinkedIn URLs before extract, evaluate, and ingest. Name, company, and school stay. You can turn it off for that run.
 
-Interview generate, interview evaluate, and resume rewrites always redact those identifiers. An Evidence Agent workspace scan does not.
+Interview generate, interview evaluate, resume rewrites, and the Applied prep plan always redact those identifiers. There is no toggle on those paths. An Evidence Agent workspace scan does not redact: it sends resume and Experience text as stored.
 
 ---
 

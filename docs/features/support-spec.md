@@ -31,10 +31,18 @@ Four Markdown files, the four the design note names:
 | `docs/support/legal/privacy.md` | `privacy` | Collection, processors, privacy mode, retention |
 | `docs/support/legal/contact.md` | `contact` | The support address and who operates DaResume |
 
-Split on `##` headings, one section per chunk, currently 54 chunks and the longest under a
+Split on `##` headings, one section per chunk, currently 53 chunks and the longest under a
 thousand characters. Fixed-size chunking is deliberately not used here: these documents were
 written as one question or one clause per section, so the headings already are the boundary,
 and cutting at 900 characters instead would split a policy clause down the middle.
+
+One fact lives in one file, and the table above is what decides which. This matters more than
+it looks, because retrieval prefers the classified category. `faq.md` used to carry its own
+privacy mode entry, a fuller one than the policy's, and a question about it classified as
+`privacy` would be handed the thinner half: the boost puts the policy's version first, and
+the fuller FAQ entry sits below it or off the end of the four. The entry was folded into
+`privacy.md` rather than kept in both places. A duplicate that disagrees is worse than a
+duplicate, because ranking decides which half the person gets and it ranks on wording.
 
 Everything above the first `##` is dropped. That block is the title and a note addressed to
 whatever ingests the file ("split on `##` headings", "do not invent a policy that is not
@@ -84,10 +92,11 @@ question
   -> classify intent
   -> intent is human?             yes -> hand over
   -> intent is account?           yes -> read this account's plan, answer from it
-  -> retrieve, narrow then wide
-  -> nothing close?               yes -> hand over
-  -> answer, and check it is supported
-  -> not supported?               yes -> hand over
+  -> retrieve everything and this label's category, rank together
+  -> nothing close at all?        yes -> hand over
+  -> answer, and judge it twice
+  -> context did not settle it?   yes -> hand over
+  -> something was invented?      yes -> hand over
   -> answer
 ```
 
@@ -102,13 +111,24 @@ exist" is `faq` and "what plan am I on" is `account`: the difference is whether 
 changes from one person to the next. A classifier that raises is treated as `unknown` rather
 than as a failure, because searching every document is what an unlabelled question gets.
 
-**Retrieval** narrows on the label, then widens. The narrow pass is the point of classifying
-at all: "do you keep my resume" should be answered out of the privacy document rather than
-out of whichever FAQ entry says the word resume most often. It is skipped in the two cases
-where the label is not worth trusting. Below `SUPPORT_INTENT_FLOOR` the label is a guess, so
-the question searches everything from the start. Above it the label can still be wrong, so a
-narrow pass that finds nothing above `SUPPORT_SIMILARITY_FLOOR` gets a second, unfiltered
-look rather than turning one bad guess into a refusal to answer a documented question.
+**Retrieval** runs two passes and ranks them together: one across every document, one inside
+the label's category. A chunk from the label's category gets `SUPPORT_CATEGORY_BOOST` added
+to its similarity before the two are sorted into one list. The category pass is the point of
+classifying at all, because "do you keep my resume" should be answered out of the privacy
+document rather than out of whichever FAQ entry says the word resume most often. Keeping the
+unfiltered pass beside it is what stops a wrong label from hiding the answer. Below
+`SUPPORT_INTENT_FLOOR` nothing is preferred, and an `account`, `human`, or `unknown` label
+has no category to prefer, so both answer from the unfiltered pass alone.
+
+The label used to be a filter: the category pass ran alone and the unfiltered one only
+replaced it when the category pass came back under the floor. That reads as a safe design
+and measures as a bad one. On the labelled privacy set the classifier was wrong on 14 of 60
+questions at a median confidence of 0.98, and a wrong label under a filter cost every chunk
+in the right file, so only 36% of those questions still retrieved their answer. Replacing
+also threw away a correct chunk at 0.30 in favour of a livelier wrong one at 0.46. Ranking
+both passes together with a boost took those 14 to 71% and the set as a whole from 0.69 to
+0.86 hit@4. A boost of 0.05 was too small to reorder anything and 0.20 was strong enough to
+be a filter again.
 
 **Account questions** do not touch the documents. `entitlements.plan_for` and
 `entitlements.count` build the same numbers the Account page shows, as a block of text, and
@@ -117,27 +137,54 @@ so "how many analyses do I have left" and "when does my period reset" both go th
 path instead of growing a formatter each. Read through the caller's own client, so RLS is
 still the thing deciding whose rows these are.
 
-**The answer** is one structured call returning the text and a `supported` flag. The design
-note makes the support check a second call; it is folded into the first here to save a round
-trip on every question. A false `supported`, an empty answer, or a call that raises all end
-at the handover.
+**The answer** is one structured call returning the text and two judgements about it. The
+design note makes the support check a second call; it is folded into the first here to save
+a round trip on every question. `_worth_sending` requires both flags and a non-empty answer,
+so a false either way, an empty answer, or a call that raises all end at the handover.
+
+| Flag | Asks | False when |
+| --- | --- | --- |
+| `settled` | did the context hold what was asked for | the answer has to report a gap, in any wording |
+| `supported` | is every claim in the answer in the context | something was invented |
+
+These were one flag, and the prompt asked for it twice in ways that disagreed: set it false
+when the context does not settle the question, and set it true when every claim is in the
+context. For a question the documents do not answer, the model writes "the documentation
+does not specify which country the servers are in, it only says X", where X really is in the
+context. Every claim is traceable, so the flag came back true and the widget answered.
+
+The flag was not broken. It was measuring whether the prose was invented, and a truthful
+non-answer is not invented, which is a different question from whether a person should be
+handed over. Splitting it cost nothing: across five runs of the labelled privacy set, every
+question whose retrieval found the right chunk was still answered. How much it gained is not
+known yet, because that set holds only 5 unanswerable questions and two runs of one
+configuration scored 4 and then 2 of them.
 
 ## Thresholds
 
 | Setting | Default | What it decides |
 | --- | --- | --- |
-| `SUPPORT_TOP_K` | 4 | Chunks retrieved per pass |
-| `SUPPORT_SIMILARITY_FLOOR` | 0.35 | Below this the assistant will not answer from a chunk |
-| `SUPPORT_INTENT_FLOOR` | 0.5 | Below this the label does not filter retrieval |
+| `SUPPORT_TOP_K` | 4 | Chunks retrieved per pass, and kept after ranking |
+| `SUPPORT_SIMILARITY_FLOOR` | 0.25 | Below this nothing retrieved is close enough to answer from |
+| `SUPPORT_CATEGORY_BOOST` | 0.10 | Added to a chunk whose category matches the label |
+| `SUPPORT_INTENT_FLOOR` | 0.5 | Below this the label is not preferred in ranking |
 | `SUPPORT_MAX_HISTORY` | 6 | Turns carried into the next question |
 | `SUPPORT_MAX_PER_HOUR` | 40 | Questions one account may ask in an hour |
 | `SUPPORT_MODEL` | empty | Falls back to `CHAT_MODEL` |
 
-The design note suggests a similarity floor of 0.65. That is too high for
-`text-embedding-3-small`, where a question a document really covers usually lands between
-0.4 and 0.6 and an unrelated one lands below 0.25, so 0.65 would refuse almost everything.
-0.35 is a first guess in the gap between those two bands, not a tuned number. Tune it against
-a labelled set before trusting it, which is the part of the design note still to build.
+The similarity floor is a guard against a question no document touches, and nothing more.
+It is not what decides a refusal. It was 0.35 and it was expected to decide refusals, and
+the labelled privacy set showed it cannot: the 55 answerable questions landed between 0.22
+and 0.65, and the 5 written to be unanswerable landed between 0.37 and 0.48, wholly inside
+that range rather than beside it. At 0.35 every unanswerable question was answered and seven
+answerable ones were declined. Sweeping the floor does not fix it, it only trades: 0.40
+catches 2 of the 5 and loses 11 answerable, and 0.50 catches all 5 and answers a quarter of
+the set. No value separates them, because similarity measures what a chunk is about and
+refusal is a question about whether it answers anything. That decision belongs to the
+`settled` flag in the answer call. 0.25 sits under the answerable band, where the guard
+costs 1 case in 55 instead of 7.
+
+The design note suggests 0.65, which would refuse almost everything at this embedding size.
 
 ## The widget
 

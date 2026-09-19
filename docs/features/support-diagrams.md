@@ -100,27 +100,28 @@ sequenceDiagram
             S->>D: usage_events x6 kinds (caller's JWT)
             D-->>S: plan, caps, counts
             S->>O: answer from those facts
-            O-->>S: answer + supported
-        else intent = a document category
+            O-->>S: answer + settled + supported
+        else any other intent
             S->>O: embed the question
             O-->>S: 1536 floats
-            S->>D: match_support_chunks(vector, category)
-            D-->>S: top 4 + similarity
+            S->>D: match_support_chunks(vector, null)
+            D-->>S: top 4 across every document
 
-            opt top similarity below the floor
-                S->>D: match_support_chunks(vector, null)
-                D-->>S: top 4 across every document
+            opt label is a document category, and above the intent floor
+                S->>D: match_support_chunks(vector, that category)
+                D-->>S: top 4 from that document
+                S->>S: merge both, +0.10 in category, keep 4
             end
 
-            alt still below the floor
+            alt nothing above the similarity floor
                 S-->>R: ESCALATION, escalate=true
             else
                 S->>O: answer from the retrieved text
-                O-->>S: answer + supported
+                O-->>S: answer + settled + supported
             end
         end
 
-        opt supported = false
+        opt not settled, or not supported
             S-->>R: ESCALATION, escalate=true
         end
     end
@@ -137,71 +138,120 @@ The account branch never touches `support_chunks`, and the document branch never
 person's rows. That is why a question about a plan came back 200 while every other question
 was 500 on the day the migration had not been run.
 
-The second `match_support_chunks` call has no category. That is the recovery from a label the
-classifier got wrong, and it is the only reason a wrong label is not fatal.
+The unfiltered `match_support_chunks` comes first and is unconditional. The category call is
+the `opt`, not the recovery: every question is answered from a search of all 53 chunks, and a
+label that is worth trusting adds a second search and a thumb on the scale. Drawn the other
+way round, which is how it used to work, a wrong label removed the answer from the running
+before the floor ever saw it.
 
-Every arrow to OpenAI is a cost. There are two on the cheapest path (classify, then answer)
-and three when retrieval is involved (classify, embed, answer). That count is why the route
-is behind sign-in and behind a limiter.
+Only one `embed` on that path, reused by both queries. Two database round trips instead of
+one, against three calls to OpenAI in the same request, which is where the latency actually
+is. Every arrow to OpenAI is a cost: two on the cheapest path (classify, then answer) and
+three when retrieval is involved (classify, embed, answer). That count is why the route is
+behind sign-in and behind a limiter.
 
 ## 3. End-to-End workflow
 
-Same shape as the design note's section 9, drawn for what the code actually does.
+The same end-to-end flow as the design note's section 9, drawn for what the code actually
+does. Left to right rather than top down, because the account branch and the document branch
+are very different lengths. Top down, the layout engine puts `account_facts()` at the depth
+of the node it rejoins, which is near the bottom, and then drags its edge back up across the
+whole retrieval block. Two parallel branches come out looking like one sequence.
 
 ```mermaid
-flowchart TD
+flowchart LR
     Q["user question"] --> REG{"asked for a person?"}
     REG -->|yes| HUM["human support"]
     REG -->|no| CLS["classify_intent()"]
-
     CLS --> ISH{"intent = human?"}
     ISH -->|yes| HUM
-    ISH -->|no| ACC{"Is it account-specific?"}
+    ISH -->|no| ACC{"intent = account?"}
 
-    ACC -->|yes| TOOL["account_facts()"]
+    ACC -->|yes| TOOL["account_facts()<br/>reads no documents"]
     TOOL --> GEN["generate_grounded_answer()"]
 
-    ACC -->|no| SURE{"intent confidence<br/>high enough?"}
-    SURE -->|yes| NARROW["retrieve_by_intent()"]
-    SURE -->|no| WIDE["global_retrieval()"]
+    ACC -->|no| EMB["embed the question"]
+    EMB --> WIDE["global_retrieval()<br/>all 53 chunks, always"]
+    EMB -->|"label names a document<br/>and clears the intent floor"| NARROW["retrieve_by_intent()<br/>that category only"]
+    WIDE --> RANK["rank as one list<br/>+0.10 in category"]
+    NARROW --> RANK
 
-    NARROW --> QC{"retrieval quality check"}
-    QC -->|good| GEN
-    QC -->|poor| WIDE
-
-    WIDE --> QC2{"still poor?"}
-    QC2 -->|yes| HUM
-    QC2 -->|no| GEN
-
-    GEN --> SUP{"supported?"}
-    SUP -->|yes| ANS["return answer"]
+    RANK --> QC{"anything above<br/>the similarity floor?"}
+    QC -->|no| HUM
+    QC -->|yes| GEN
+    GEN --> SET{"settled?<br/>the context holds<br/>what was asked"}
+    SET -->|no| HUM
+    SET -->|yes| SUP{"supported?<br/>nothing invented"}
     SUP -->|no| HUM
+    SUP -->|yes| ANS["return answer"]
 ```
 
-What changed from the design screenshot:
+What changed from the design note:
 
-| Design screenshot | Now |
+| Design note, section 9 | Now |
 | --- | --- |
 | Starts at `classify_intent()` | Regex first, so "talk to a person" costs nothing |
-| Account path is `call_tool()` then `return result` | `account_facts()` still goes through `generate_grounded_answer()` and `supported?` |
-| Non-account always `retrieve_by_intent()` | Low confidence skips the category filter and goes straight to `global_retrieval()` |
-| `global_retrieval()` only drew the failure | A good second search joins the same generate path |
+| Account path is `call_tool()` then `return result` | `account_facts()` still goes through `generate_grounded_answer()` and both flags |
+| `retrieve_by_intent()` or `global_retrieval()` | Both, always, ranked into one list. The label is a preference, not a filter |
+| `global_retrieval()` only drew the failure | It is now the base every question retrieves from |
+| `retrieval quality check` gates the second search | Nothing to gate, both searches always run. One check remains, and it only asks whether anything at all is close enough |
+| The quality check is what declines a question | It cannot. Measured, and it answered all 5 unanswerable cases in the labelled set while declining 7 answerable ones. The two diamonds after the answer call are the refusal now |
+| One groundedness flag | Two. `supported?` alone let a truthful non-answer through as a reply, so `settled?` was split out of it |
 | After an answer: `does this require human action?` | Removed. An answer is an answer. The widget's quiet link is how someone still leaves a message |
 
 Every path that is not confident arrives at `human support`. That is an ordinary outcome, not an error.
 
-The two diamonds that read a setting, and the rest of the dials:
+Three things worth pausing on.
+
+The fan out from `embed the question` is the point of it. One embedding, two searches, and
+the unfiltered one hangs off the unlabelled edge, which is to say it is unconditional: a
+question is never answered from a search narrower than the whole knowledge base. Only the
+category search carries a condition. Until the label stopped being a filter this was drawn
+as a chain, and a chain put `retrieve_by_intent()` on the main line with `global_retrieval()`
+hanging off a failure branch. The old drawing had the two exactly the wrong way round, and
+turning them around is the whole of the fix.
+
+The condition on that edge is two tests, not one, and the second is easy to miss. The label
+has to clear `SUPPORT_INTENT_FLOOR`, and it also has to name a document. `unknown` is a label
+the classifier can be perfectly confident about and it still names nothing, so it takes no
+category search and gets no boost. It is not drawn as a diamond because there is nothing on
+the far side of it: no category search means the ranking has one list to rank, so the `no`
+case is this path with one box missing rather than a branch of its own.
+
+The last two diamonds were one diamond until they were measured. They ask different
+questions and an answer can pass one and fail the other, which is the whole reason they are
+drawn separately. `supported?` asks whether anything was invented. `settled?` asks whether
+the context held what was asked for at all. "The documentation does not specify which
+country the servers are in, it only says X" invents nothing, so it passes `supported?`
+correctly, and it is still not an answer. Under one flag that was shown to the person as a
+reply. In the last run, seven answers came back supported and not settled.
+
+Together they carry the entire refusal on this path, because the similarity diamond in front
+of them was measured against the labelled set and cannot tell an unanswerable question from
+an answerable one, so it was demoted to a guard against a question no document touches at
+all. How well they carry it is not yet known: the labelled set has only 5 unanswerable
+questions in it, and two runs of the same configuration scored 4 of them and then 2 of them.
+See the refusal recall argument in [`support-eval-plan.md`](./support-eval-plan.md).
+
+One diamond reads a setting, one edge condition reads another, one box reads a third, and
+these are all the dials:
 
 | Setting | Default | Moves |
 | --- | --- | --- |
-| `SUPPORT_INTENT_FLOOR` | 0.5 | Whether an unsure label is allowed to filter retrieval |
-| `SUPPORT_SIMILARITY_FLOOR` | 0.35 | How close a chunk must be before the assistant will answer at all |
-| `SUPPORT_TOP_K` | 4 | Chunks handed to the answer call |
+| `SUPPORT_INTENT_FLOOR` | 0.5 | Whether an unsure label is preferred in ranking |
+| `SUPPORT_SIMILARITY_FLOOR` | 0.25 | How close a chunk must be before the assistant will answer at all |
+| `SUPPORT_CATEGORY_BOOST` | 0.10 | How much being in the labelled category is worth |
+| `SUPPORT_TOP_K` | 4 | Chunks per pass, and chunks handed to the answer call |
 | `SUPPORT_MAX_HISTORY` | 6 | Turns carried into the next question |
 | `SUPPORT_MAX_PER_HOUR` | 40 | Questions one account may ask in an hour |
 
-The floors are guesses that have not been measured yet. Tune them against the labelled set
-in section 10 of the design note before trusting either number.
+The similarity floor and the boost have been measured against the labelled privacy set, and
+both moved: the floor from 0.35 down to 0.25 because it was declining seven answerable
+questions in fifty-five while blocking none of the unanswerable ones, and the boost from
+nothing at all, replacing the category filter that made a wrong label fatal. See the
+thresholds section of `support-spec.md`. `SUPPORT_INTENT_FLOOR` is still a guess, and on
+that set it never fired: the classifier's confidence was 0.98 at the median and never once
+came in under 0.5, including on the 14 questions it got wrong.
 
 ## 4. The handover
 
