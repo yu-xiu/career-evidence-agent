@@ -31,7 +31,6 @@ import {
   evaluateInterviewAnswer,
   formatSessionDate,
   generateInterviewQuestions,
-  getSampleJd,
   groupSessionsByCompany,
   groupSessionsByTopic,
   listInterviewSessions,
@@ -656,20 +655,6 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
             <Mono className="label-xs text-muted-foreground tracking-widest truncate max-w-full sm:max-w-md">
               {sessionLabel ? `THIS RUN · ${sessionLabel}` : "THIS RUN · NOT SAVED YET"}
             </Mono>
-            <button
-              type="button"
-              onClick={startNewSession}
-              className="flex items-center gap-1.5 text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shrink-0"
-              style={{
-                backgroundColor: "#059669",
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.7rem",
-                letterSpacing: "0.05em",
-                boxShadow: "0 2px 12px rgba(5,150,105,0.28)",
-              }}
-            >
-              START A NEW RUN
-            </button>
           </div>
         )}
         {saveError && <p className="text-sm text-destructive mt-3">{saveError}</p>}
@@ -898,11 +883,17 @@ export function InterviewPage({ applicationId }: { applicationId?: string }) {
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setJdText(getSampleJd())}
-                className="label-sm text-primary hover:text-primary/80 transition-colors"
-                style={{ fontFamily: "var(--font-mono)" }}
+                onClick={startNewSession}
+                className="flex items-center gap-1.5 text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shrink-0"
+                style={{
+                  backgroundColor: "#059669",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "0.7rem",
+                  letterSpacing: "0.05em",
+                  boxShadow: "0 2px 12px rgba(5,150,105,0.28)",
+                }}
               >
-                Load sample JD →
+                START A NEW RUN
               </button>
               <div className="flex flex-wrap items-center gap-2">
                 <button
