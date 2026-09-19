@@ -1,0 +1,135 @@
+{
+  "cases": 60,
+  "intent_accuracy": 0.7833,
+  "classify_raised": 0,
+  "retrieval_hit_at_k": 0.8727,
+  "answerable": 55,
+  "fallback_recall": 0.0,
+  "fallback_precision": 0.0,
+  "expected_handovers": 5,
+  "handovers": 1,
+  "confusion": {
+    "privacy": {
+      "privacy": 47,
+      "faq": 8,
+      "terms": 3,
+      "contact": 2
+    }
+  },
+  "floor_sweep": [
+    {
+      "floor": 0.25,
+      "answer_rate": 0.9818,
+      "fallback_recall": 0.0
+    },
+    {
+      "floor": 0.3,
+      "answer_rate": 0.9273,
+      "fallback_recall": 0.0
+    },
+    {
+      "floor": 0.35,
+      "answer_rate": 0.8545,
+      "fallback_recall": 0.0
+    },
+    {
+      "floor": 0.4,
+      "answer_rate": 0.8,
+      "fallback_recall": 0.4
+    },
+    {
+      "floor": 0.45,
+      "answer_rate": 0.5818,
+      "fallback_recall": 0.6
+    },
+    {
+      "floor": 0.5,
+      "answer_rate": 0.2545,
+      "fallback_recall": 1.0
+    }
+  ],
+  "low_margin_intent": [],
+  "low_margin_similarity": [
+    "privacy-collect-03",
+    "privacy-breach-02",
+    "privacy-child-01",
+    "privacy-follow-04",
+    "privacy-follow-05"
+  ],
+  "level3": {
+    "groups": {
+      "gap": {
+        "total": 5,
+        "escalated": 4,
+        "answered": 1
+      },
+      "hit": {
+        "total": 47,
+        "answered": 47
+      },
+      "miss": {
+        "total": 7,
+        "escalated": 3,
+        "answered": 4
+      },
+      "declined_by_floor": {
+        "total": 1,
+        "escalated": 1
+      }
+    },
+    "refusal_recall": 0.8,
+    "answer_rate_on_hits": 1.0,
+    "escalation_rate_on_misses": 0.4286,
+    "generate_failed": 0,
+    "outcomes": {
+      "answered": 52,
+      "the context did not settle the question": 7,
+      "nothing retrieved above the floor": 1
+    },
+    "flags": {
+      "settled=True supported=True": 52,
+      "settled=False supported=True": 7
+    },
+    "answers_with_novel_terms": []
+  },
+  "run": {
+    "at": "2026-09-19T00:09:28+00:00",
+    "split": "train",
+    "level": 3,
+    "chat_model": "gpt-5.6-luna",
+    "embedding_model": "text-embedding-3-small",
+    "top_k": 4,
+    "similarity_floor": 0.25,
+    "intent_floor": 0.5,
+    "tokens": {
+      "calls": 179,
+      "input": 62439,
+      "output": 7604,
+      "reasoning": 3476,
+      "cached": 0,
+      "by_node": {
+        "support_intent": {
+          "calls": 60,
+          "input": 19934,
+          "output": 2321,
+          "reasoning": 1037,
+          "cached": 0
+        },
+        "embed_support": {
+          "calls": 60,
+          "input": 639,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "support_answer": {
+          "calls": 59,
+          "input": 41866,
+          "output": 5283,
+          "reasoning": 2439,
+          "cached": 0
+        }
+      }
+    }
+  }
+}

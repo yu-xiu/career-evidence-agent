@@ -172,19 +172,26 @@ _ANSWER_SYSTEM = """You are DaResume's customer support assistant.
 Answer the question using only the context below. The context is DaResume's own
 documentation and, when the question is about this account, that account's own record.
 
-Do not invent product behaviour, policy, pricing, privacy rules, or account facts. If the
-context does not settle the question, set supported to false and do not paper over the
-gap with a general answer.
+Do not invent product behaviour, policy, pricing, privacy rules, or account facts.
+
+Two judgements come back with the answer. They are different questions and a good answer
+can pass one and fail the other.
+
+settled: whether the context holds what was actually asked for. If any part of your answer
+has to tell the person that the context does not give them that, it is false, in whatever
+words you put it and however accurate the rest of the sentence is. Answering a nearby
+question well is also false.
+
+supported: whether every claim you did make is in the context.
 
 Be short and plain. Two or three sentences is usually right. Quote numbers and names
 exactly as the context gives them. Never use a dash to join clauses: use a comma, a
-colon, or two sentences.
-
-Set supported to true only if every claim you made is in the context."""
+colon, or two sentences."""
 
 
 class _Grounded(BaseModel):
     answer: str
+    settled: bool
     supported: bool
 
 
@@ -236,22 +243,55 @@ def _match(admin: Client, vector: list[float], category: str | None, limit: int)
 
 
 def strong_enough(found: list[Source]) -> bool:
+    """Whether anything retrieved is close enough to answer from at all.
+
+    The closest chunk by raw similarity, not the first row. The rows are ranked by a
+    boosted score, so a preferred chunk can sit above a closer one, and reading position
+    zero would then judge the set by something other than its best match.
+
+    This is a guard against a question no document touches. It is not the refusal
+    decision: see `support_similarity_floor` for why similarity cannot make that call.
+    """
     settings = get_settings()
-    return bool(found) and found[0].similarity >= settings.support_similarity_floor
+    return any(source.similarity >= settings.support_similarity_floor for source in found)
+
+
+def _rank(
+    narrow: list[Source], wide: list[Source], category: str, boost: float, limit: int
+) -> list[Source]:
+    """One list out of both passes, with the classified category preferred.
+
+    The label is a preference here, not a filter. It used to be a filter, and a wrong label
+    was then fatal: the narrow pass ran alone, the unfiltered pass only replaced it when the
+    narrow one came back thin, and replacing meant a correct chunk at 0.30 lost its place to
+    a livelier wrong one at 0.46. Ranking both together costs a wrong label a few positions
+    instead of every chunk in the right file.
+    """
+    ranked: dict[tuple[str, str], tuple[float, Source]] = {}
+    for source in (*narrow, *wide):
+        key = (source.source, source.heading)
+        if key in ranked:
+            continue
+        score = source.similarity + (boost if source.category == category else 0.0)
+        ranked[key] = (score, source)
+    ordered = sorted(ranked.values(), key=lambda pair: -pair[0])
+    return [source for _, source in ordered][:limit]
 
 
 async def retrieve(admin: Client, question: str, intent: str, confidence: float) -> list[Source]:
-    """Chunks for a question, narrowed by intent and widened when that comes back thin.
+    """Chunks for a question, with the classified category preferred rather than enforced.
 
-    The narrow pass is the point of classifying at all: "do you keep my resume" should be
-    answered out of the privacy document rather than out of whichever FAQ entry happens to
-    say the word resume most often.
+    Both passes always run: one unfiltered, and one inside the classified category when
+    that label is worth trusting. They are then ranked together. The category pass is the
+    point of classifying at all, because "do you keep my resume" should be answered out of
+    the privacy document rather than out of whichever FAQ entry says the word resume most
+    often. Keeping the unfiltered pass alongside it is what stops a wrong label from hiding
+    the answer, which matters because the classifier is confidently wrong often enough to
+    measure: a labelled privacy set put it at 18%, at a median confidence of 0.98.
 
-    It is skipped in the two cases where the label is not worth trusting. A label the
-    classifier is unsure of would filter on a guess, so an unsure question searches
-    everything from the start. And a label that came back confident can still be wrong, so
-    a narrow pass that finds nothing close gets a second, unfiltered look rather than
-    turning one bad guess into a refusal to answer a documented question.
+    A label the classifier is unsure of is not used to prefer anything, and an intent that
+    is not one of the document categories has nothing to prefer, so both answer from the
+    unfiltered pass alone.
     """
     settings = get_settings()
     vectors = await embed([question], label="embed_support")
@@ -259,11 +299,13 @@ async def retrieve(admin: Client, question: str, intent: str, confidence: float)
         return []
 
     sure = confidence >= settings.support_intent_floor
-    narrowed = intent if (sure and intent in CATEGORIES) else None
-    found = _match(admin, vectors[0], narrowed, settings.support_top_k)
-    if narrowed and not strong_enough(found):
-        found = _match(admin, vectors[0], None, settings.support_top_k)
-    return found
+    category = intent if (sure and intent in CATEGORIES) else None
+    wide = _match(admin, vectors[0], None, settings.support_top_k)
+    if category is None:
+        return wide
+
+    narrow = _match(admin, vectors[0], category, settings.support_top_k)
+    return _rank(narrow, wide, category, settings.support_category_boost, settings.support_top_k)
 
 
 # ---------------------------------------------------------------------- account
@@ -353,6 +395,30 @@ async def _generate(
         return None
 
 
+def _worth_sending(grounded: _Grounded) -> bool:
+    """Whether an answer is good enough to show instead of handing the question over.
+
+    Two conditions, and they are kept apart because they fail for different reasons and only
+    one of them carries refusal. `supported` asks whether the answer invented anything.
+    `settled` asks whether the context held what was asked for at all.
+
+    They were one flag until a labelled privacy run measured it. Of five questions written to
+    have no answer in the documents, three came back with an honest "the documentation does
+    not specify", marked supported, and correctly so, because every claim in that sentence
+    really was in the context. One flag could not tell a good answer from a polite dead end,
+    and the person who needed a human was shown the dead end.
+    """
+    return grounded.settled and grounded.supported and bool(grounded.answer.strip())
+
+
+def _why_withheld(grounded: _Grounded) -> str:
+    if not grounded.settled:
+        return "the context did not settle the question"
+    if not grounded.supported:
+        return "answer was not supported by the context"
+    return "the answer came back empty"
+
+
 def _escalate(intent: str, reason: str) -> Reply:
     """Hand the question to a person.
 
@@ -363,6 +429,16 @@ def _escalate(intent: str, reason: str) -> Reply:
     """
     log.info("support escalated intent=%s reason=%s", intent, reason)
     return Reply(text=ESCALATION, escalate=True, intent=intent)
+
+
+def context_for(found: list[Source]) -> str:
+    """The retrieved chunks as the one block the answer call reads.
+
+    Pulled out of `ask` and named rather than left inline, because the eval runner has to
+    build the same block to measure the `supported` flag. A second copy of this line in the
+    runner would mean the eval was scoring a prompt the product does not send.
+    """
+    return "\n\n".join(f"[{s.source} / {s.heading}]\n{s.content}" for s in found)
 
 
 def _cite(found: list[Source]) -> str:
@@ -399,7 +475,7 @@ async def ask(
             return Reply(text=SIGN_IN_FIRST, escalate=False, intent="account")
         context = account_facts(db, user_id)
         grounded = await _generate(question, history, context)
-        if grounded is None or not grounded.supported:
+        if grounded is None or not _worth_sending(grounded):
             return _escalate("account", "account answer was not supported")
         return Reply(text=grounded.answer, escalate=False, intent="account")
 
@@ -407,10 +483,12 @@ async def ask(
     if not strong_enough(found):
         return _escalate(verdict.intent, "nothing retrieved above the floor")
 
-    context = "\n\n".join(f"[{s.source} / {s.heading}]\n{s.content}" for s in found)
+    context = context_for(found)
     grounded = await _generate(question, history, context)
-    if grounded is None or not grounded.supported or not grounded.answer.strip():
-        return _escalate(verdict.intent, "answer was not supported by the context")
+    if grounded is None:
+        return _escalate(verdict.intent, "the answer call failed")
+    if not _worth_sending(grounded):
+        return _escalate(verdict.intent, _why_withheld(grounded))
 
     log.info("support answered intent=%s sources=%s", verdict.intent, _cite(found))
     return Reply(text=grounded.answer.strip(), escalate=False, intent=verdict.intent)

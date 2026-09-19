@@ -1,0 +1,111 @@
+{
+  "cases": 5,
+  "intent_accuracy": 1.0,
+  "classify_raised": 0,
+  "retrieval_hit_at_k": 1.0,
+  "answerable": 5,
+  "fallback_recall": null,
+  "fallback_precision": null,
+  "expected_handovers": 0,
+  "handovers": 0,
+  "confusion": {
+    "privacy": {
+      "privacy": 5
+    }
+  },
+  "floor_sweep": [
+    {
+      "floor": 0.25,
+      "answer_rate": 1.0,
+      "fallback_recall": null
+    },
+    {
+      "floor": 0.3,
+      "answer_rate": 0.8,
+      "fallback_recall": null
+    },
+    {
+      "floor": 0.35,
+      "answer_rate": 0.8,
+      "fallback_recall": null
+    },
+    {
+      "floor": 0.4,
+      "answer_rate": 0.6,
+      "fallback_recall": null
+    },
+    {
+      "floor": 0.45,
+      "answer_rate": 0.6,
+      "fallback_recall": null
+    },
+    {
+      "floor": 0.5,
+      "answer_rate": 0.2,
+      "fallback_recall": null
+    }
+  ],
+  "low_margin_intent": [],
+  "low_margin_similarity": [
+    "privacy-collect-03"
+  ],
+  "level3": {
+    "groups": {
+      "gap": {},
+      "hit": {
+        "total": 5,
+        "answered": 5
+      },
+      "miss": {},
+      "declined_by_floor": {}
+    },
+    "refusal_recall": null,
+    "answer_rate_on_hits": 1.0,
+    "escalation_rate_on_misses": null,
+    "generate_failed": 0,
+    "outcomes": {
+      "answered": 5
+    },
+    "answers_with_novel_terms": []
+  },
+  "run": {
+    "at": "2026-09-18T22:52:16+00:00",
+    "split": "train",
+    "level": 3,
+    "chat_model": "gpt-5.6-luna",
+    "embedding_model": "text-embedding-3-small",
+    "top_k": 4,
+    "similarity_floor": 0.25,
+    "intent_floor": 0.5,
+    "tokens": {
+      "calls": 15,
+      "input": 5044,
+      "output": 273,
+      "reasoning": 0,
+      "cached": 0,
+      "by_node": {
+        "support_intent": {
+          "calls": 5,
+          "input": 1648,
+          "output": 95,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "embed_support": {
+          "calls": 5,
+          "input": 58,
+          "output": 0,
+          "reasoning": 0,
+          "cached": 0
+        },
+        "support_answer": {
+          "calls": 5,
+          "input": 3338,
+          "output": 178,
+          "reasoning": 0,
+          "cached": 0
+        }
+      }
+    }
+  }
+}

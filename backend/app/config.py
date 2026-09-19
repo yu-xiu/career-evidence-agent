@@ -74,12 +74,28 @@ class Settings(BaseSettings):
     support_model: str = ""
     support_top_k: int = 4
     # Cosine similarity a retrieved chunk has to clear before the assistant will answer
-    # from it at all. A first guess, not a tuned number: with text-embedding-3-small a
-    # question that a support document really covers lands well above this, and an
-    # unrelated one lands well below. Tune it against a labelled set before trusting it.
-    support_similarity_floor: float = 0.35
-    # Below this, the classifier's label is not used to filter retrieval and the question
-    # searches every document instead.
+    # from it at all. A guard against a question no document touches, and nothing more.
+    #
+    # It used to be 0.35 and used to carry the refusal decision. A labelled privacy set
+    # showed it cannot: questions the documents answer landed between 0.22 and 0.65, and
+    # the five written to be unanswerable landed between 0.37 and 0.48, which is wholly
+    # inside that range rather than beside it. At 0.35 every unanswerable question was
+    # answered and seven answerable ones were declined. No value separates them, because
+    # similarity measures what a chunk is about and refusal is a question about what it
+    # supports. That decision belongs to the groundedness check in `_generate`. This number
+    # only has to sit under the answerable band, where it costs one case in fifty-five.
+    support_similarity_floor: float = 0.25
+    # Added to a chunk's similarity when its category matches the classified intent, which
+    # is what makes the label a ranking preference rather than a filter.
+    #
+    # The label used to filter retrieval outright, and a wrong label then cost every chunk
+    # in the right file: hit@4 was 0.36 on the questions the classifier mislabelled. Ranking
+    # both passes together with this boost puts that at 0.71 and lifts the whole privacy set
+    # from 0.69 to 0.86. On that set 0.05 is too small to reorder anything, and 0.20 is
+    # strong enough to be a filter again.
+    support_category_boost: float = 0.10
+    # Below this, the classifier's label is not trusted enough to prefer its category, and
+    # the question is answered from an unfiltered search.
     support_intent_floor: float = 0.5
     # Turns of conversation carried into the next question.
     support_max_history: int = 6

@@ -1,0 +1,173 @@
+{
+  "cases": 60,
+  "intent_accuracy": 0.7667,
+  "classify_raised": 0,
+  "retrieval_hit_at_k": 0.8909,
+  "answerable": 55,
+  "fallback_recall": 0.0,
+  "fallback_precision": 0.0,
+  "expected_handovers": 5,
+  "handovers": 1,
+  "confusion": {
+    "privacy": {
+      "privacy": 46,
+      "faq": 7,
+      "terms": 4,
+      "contact": 3
+    }
+  },
+  "floor_sweep": [
+    {
+      "floor": 0.25,
+      "answer_rate": 0.9818,
+      "fallback_recall": 0.0
+    },
+    {
+      "floor": 0.3,
+      "answer_rate": 0.9273,
+      "fallback_recall": 0.0
+    },
+    {
+      "floor": 0.35,
+      "answer_rate": 0.8545,
+      "fallback_recall": 0.0
+    },
+    {
+      "floor": 0.4,
+      "answer_rate": 0.8,
+      "fallback_recall": 0.4
+    },
+    {
+      "floor": 0.45,
+      "answer_rate": 0.5818,
+      "fallback_recall": 0.6
+    },
+    {
+      "floor": 0.5,
+      "answer_rate": 0.2545,
+      "fallback_recall": 1.0
+    }
+  ],
+  "low_margin_intent": [
+    "privacy-change-01"
+  ],
+  "low_margin_similarity": [
+    "privacy-collect-03",
+    "privacy-breach-02",
+    "privacy-child-01",
+    "privacy-follow-04",
+    "privacy-follow-05"
+  ],
+  "level3": {
+    "groups": {
+      "gap": {
+        "total": 5,
+        "answered": 3,
+        "escalated": 2
+      },
+      "hit": {
+        "total": 48,
+        "answered": 48
+      },
+      "miss": {
+        "total": 6,
+        "escalated": 2,
+        "answered": 4
+      },
+      "declined_by_floor": {
+        "total": 1,
+        "escalated": 1
+      }
+    },
+    "refusal_recall": 0.4,
+    "answer_rate_on_hits": 1.0,
+    "escalation_rate_on_misses": 0.3333,
+    "generate_failed": 0,
+    "outcomes": {
+      "answered": 55,
+      "answer was not supported by the context": 4,
+      "nothing retrieved above the floor": 1
+    },
+    "flags": {},
+    "answers_with_novel_terms": [
+      {
+        "id": "privacy-collect-02",
+        "terms": [
+          "PDFs"
+        ]
+      },
+      {
+        "id": "privacy-mode-05",
+        "terms": [
+          "However"
+        ]
+      },
+      {
+        "id": "privacy-bot-02",
+        "terms": [
+          "DaResume’s"
+        ]
+      },
+      {
+        "id": "privacy-bot-03",
+        "terms": [
+          "DaResume"
+        ]
+      },
+      {
+        "id": "privacy-bot-04",
+        "terms": [
+          "DaResume’s"
+        ]
+      },
+      {
+        "id": "privacy-model-01",
+        "terms": [
+          "DaResume’s"
+        ]
+      },
+      {
+        "id": "privacy-model-02",
+        "terms": [
+          "DaResume’s"
+        ]
+      },
+      {
+        "id": "privacy-use-01",
+        "terms": [
+          "However"
+        ]
+      },
+      {
+        "id": "privacy-choice-02",
+        "terms": [
+          "Send"
+        ]
+      },
+      {
+        "id": "privacy-breach-03",
+        "terms": [
+          "DaResume"
+        ]
+      },
+      {
+        "id": "privacy-gap-01",
+        "terms": [
+          "OpenAI"
+        ]
+      }
+    ]
+  },
+  "run": {
+    "at": "2026-09-18T23:49:43+00:00",
+    "split": "train",
+    "level": 3,
+    "chat_model": "gpt-5.6-luna",
+    "embedding_model": "text-embedding-3-small",
+    "top_k": 4,
+    "similarity_floor": 0.25,
+    "intent_floor": 0.5,
+    "tokens": null,
+    "rescored_from": "20260918T230130Z-train-l3.jsonl"
+  }
+}

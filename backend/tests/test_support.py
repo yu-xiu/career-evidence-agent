@@ -141,37 +141,69 @@ def fixed_vector(monkeypatch):
     monkeypatch.setattr(support, "embed", fake_embed)
 
 
-def test_a_confident_label_searches_that_document_first():
-    floor = get_settings().support_similarity_floor
-    db = FakeDb([row(floor + 0.2)])
+def test_a_confident_label_searches_its_own_document_as_well_as_all_of_them():
+    """Both passes always run. The category one is why classifying is worth doing, and the
+    unfiltered one is what stops a wrong label from hiding the answer."""
+    db = FakeDb([row(0.5, "faq")], [row(0.5, "privacy")])
     found = run(support.retrieve(db, "do you keep my resume", "privacy", 0.9))
-    assert db.categories == ["privacy"]
+    assert db.categories == [None, "privacy"]
+    assert found
+
+
+def test_the_classified_category_is_preferred_over_a_slightly_closer_outsider():
+    """The boost is the whole point: a question's own document should win a near tie."""
+    boost = get_settings().support_category_boost
+    db = FakeDb([row(0.50, "faq")], [row(0.50 - boost / 2, "privacy")])
+    found = run(support.retrieve(db, "do you keep my resume", "privacy", 0.9))
     assert found[0].category == "privacy"
 
 
-def test_a_confident_label_that_finds_nothing_close_gets_a_second_unfiltered_look():
-    """The classifier is a model. One bad label must not become a refusal to answer a
-    question the documents cover."""
-    floor = get_settings().support_similarity_floor
-    db = FakeDb([row(floor - 0.2, "terms")], [row(floor + 0.3, "faq")])
-    found = run(support.retrieve(db, "what does a partial mean", "terms", 0.9))
-    assert db.categories == ["terms", None]
+def test_a_clearly_closer_outsider_still_wins():
+    """A preference that cannot be overcome is a filter wearing a different name, and a
+    filter is what made one bad label cost every chunk in the right file."""
+    boost = get_settings().support_category_boost
+    db = FakeDb([row(0.50, "faq")], [row(0.50 - boost * 2, "privacy")])
+    found = run(support.retrieve(db, "what does a partial mean", "privacy", 0.9))
     assert found[0].category == "faq"
 
 
-def test_an_unsure_label_does_not_filter_at_all():
-    """Filtering on a guess narrows to the wrong file before retrieval gets a say."""
+def test_the_same_chunk_from_both_passes_is_returned_once():
+    db = FakeDb([row(0.5, "privacy")], [row(0.5, "privacy")])
+    found = run(support.retrieve(db, "do you keep my resume", "privacy", 0.9))
+    assert len(found) == 1
+
+
+def test_an_unsure_label_prefers_nothing_and_costs_one_query():
+    """Preferring a guess ranks the wrong file up before retrieval gets a say."""
     db = FakeDb([row(0.8, "faq")])
     found = run(support.retrieve(db, "how does this work", "terms", 0.1))
     assert db.categories == [None]
     assert found
 
 
-def test_a_second_pass_that_is_also_weak_is_still_returned_and_judged_weak():
+def test_an_intent_with_no_document_of_its_own_prefers_nothing():
+    db = FakeDb([row(0.8, "faq")])
+    found = run(support.retrieve(db, "what plan am I on", "account", 0.99))
+    assert db.categories == [None]
+    assert found
+
+
+def test_everything_far_away_is_judged_weak():
     floor = get_settings().support_similarity_floor
-    db = FakeDb([row(floor - 0.3)], [row(floor - 0.25)])
+    db = FakeDb([row(floor - 0.1, "faq")], [row(floor - 0.05, "privacy")])
     found = run(support.retrieve(db, "what is the weather", "privacy", 0.9))
     assert not support.strong_enough(found)
+
+
+def test_weakness_is_judged_on_raw_similarity_not_on_the_boosted_order():
+    """The rows are ranked by a boosted score, so the first row is not always the closest
+    one. Reading position zero would decline a set that holds a perfectly close chunk."""
+    settings = get_settings()
+    floor, boost = settings.support_similarity_floor, settings.support_category_boost
+    db = FakeDb([row(floor + boost / 2, "faq")], [row(floor - 0.01, "privacy")])
+    found = run(support.retrieve(db, "do you keep my resume", "privacy", 0.9))
+    assert found[0].similarity < floor
+    assert support.strong_enough(found)
 
 
 def test_nothing_retrieved_is_not_strong_enough():
@@ -195,3 +227,34 @@ def test_an_unreadable_knowledge_base_hands_over_instead_of_raising():
 def test_an_answer_carries_no_sources_to_the_browser():
     """Which sections it leaned on is a log line, not something the person asked for."""
     assert not hasattr(support.Reply(text="x", escalate=False, intent="faq"), "sources")
+
+
+def grounded(answer="we keep it until you delete it", settled=True, supported=True):
+    return support._Grounded(answer=answer, settled=settled, supported=supported)
+
+
+def test_an_answer_that_is_settled_and_supported_is_sent():
+    assert support._worth_sending(grounded())
+
+
+def test_an_honest_non_answer_is_handed_over_even_though_nothing_was_invented():
+    """The case that split this into two flags.
+
+    "The documentation does not specify which country the servers are in" invents nothing, so
+    the model marks it supported, and it is right to. It is still not an answer, and the
+    person asking needs a human rather than a polite dead end.
+    """
+    withheld = grounded("the documentation does not specify", settled=False)
+    assert not support._worth_sending(withheld)
+    assert support._why_withheld(withheld) == "the context did not settle the question"
+
+
+def test_an_invented_answer_is_handed_over_even_when_it_addresses_the_question():
+    withheld = grounded(supported=False)
+    assert not support._worth_sending(withheld)
+    assert support._why_withheld(withheld) == "answer was not supported by the context"
+
+
+@pytest.mark.parametrize("answer", ["", "   ", "\n"])
+def test_an_empty_answer_is_handed_over_however_the_flags_came_back(answer):
+    assert not support._worth_sending(grounded(answer))
